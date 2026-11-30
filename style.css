@@ -1,0 +1,156 @@
+:root {
+  --ezs-blue: #1d3f8f;
+  --ezs-blue-dark: #122a63;
+  --ink: #1a1f2b;
+  --paper: #fdfdfb;
+  --paper-grid: #eef1f8;
+  --accent-red: #c0392b;
+  --accent-green: #1f7a4d;
+  --accent-amber: #b9770e;
+  --muted: #5b6372;
+  --border: #d7dbe6;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #e9ecf4;
+    --paper: #12151c;
+    --paper-grid: #1b2030;
+    --muted: #9aa3b5;
+    --border: #2a3042;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #e9ecf4;
+  --paper: #12151c;
+  --paper-grid: #1b2030;
+  --muted: #9aa3b5;
+  --border: #2a3042;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+header.app-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  background: var(--ezs-blue);
+  color: #fff;
+  position: sticky; top: 0; z-index: 20;
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+header.app-header img.logo {
+  width: 40px; height: 40px; border-radius: 8px; background: #fff; padding: 3px;
+  flex-shrink: 0;
+}
+header.app-header .titles { line-height: 1.15; min-width: 0; }
+header.app-header h1 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+header.app-header p { font-size: 11px; margin: 0; opacity: .85; }
+
+nav.tabs {
+  display: flex; overflow-x: auto; gap: 2px;
+  background: var(--ezs-blue-dark);
+  position: sticky; top: 58px; z-index: 19;
+  -webkit-overflow-scrolling: touch;
+}
+nav.tabs button {
+  flex: 0 0 auto;
+  background: transparent; border: none; color: #cdd7f0;
+  padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+nav.tabs button.active {
+  color: #fff; border-bottom-color: #ffb648;
+  background: rgba(255,255,255,.06);
+}
+
+main { padding: 14px 14px 80px; max-width: 980px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+h2.section-title {
+  font-size: 16px; margin: 4px 0 10px; color: var(--ezs-blue);
+  display: flex; align-items: center; gap: 8px;
+}
+.card {
+  background: var(--paper-grid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.card h3 { margin: 0 0 8px; font-size: 14px; color: var(--ezs-blue); }
+.muted { color: var(--muted); font-size: 12.5px; }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 90px; }
+.field label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.field input, .field select {
+  font-size: 15px; padding: 7px 8px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--paper); color: var(--ink);
+  width: 100%;
+}
+table.plots { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0; }
+table.plots th, table.plots td { border: 1px solid var(--border); padding: 5px 7px; text-align: center; }
+table.plots th { background: var(--ezs-blue); color: #fff; font-weight: 600; font-size: 11.5px; }
+
+button.btn {
+  background: var(--ezs-blue); color: #fff; border: none; border-radius: 8px;
+  padding: 9px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+button.btn:hover { background: var(--ezs-blue-dark); }
+button.btn.secondary { background: transparent; color: var(--ezs-blue); border: 1px solid var(--ezs-blue); }
+button.btn.ghost { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+button.btn.small { padding: 6px 10px; font-size: 12px; }
+
+.board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* Always paper-white, never the app's dark-mode background — board.js's
+   drawing colours (navy headings, dark-blue CPA lines, etc.) are
+   calibrated for a light plotting sheet, same as the real paper board,
+   and go unreadable (dark-on-near-black) if this follows --paper into
+   dark mode. */
+canvas.board { width: 100%; max-width: 560px; aspect-ratio: 1/1; background: #fdfdfb; border-radius: 50%; touch-action: none; box-shadow: 0 0 0 1px var(--border); }
+.board-controls { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.step-caption {
+  background: #fff7e6; border: 1px solid #f0d8a0; color: #4a3b12;
+  border-radius: 8px; padding: 10px 12px; font-size: 13.5px; min-height: 20px;
+  width: 100%; max-width: 560px;
+}
+:root[data-theme="dark"] .step-caption, @media (prefers-color-scheme: dark) { }
+.step-caption b { color: var(--ezs-blue); }
+.step-progress { font-size: 11.5px; color: var(--muted); }
+
+.answer-box {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 8px;
+  margin-top: 8px;
+}
+.answer-box .pill {
+  background: var(--paper); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 9px; font-size: 12.5px;
+}
+.answer-box .pill b { display: block; font-size: 15px; color: var(--ezs-blue); }
+.answer-box .pill.official { border-color: var(--accent-green); }
+.answer-box .pill.official b { color: var(--accent-green); }
+
+.qa-block { border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 10px; }
+.qa-block:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.qa-block .qtext { font-size: 13.5px; margin-bottom: 6px; }
+.qa-block .note { font-size: 12px; color: var(--accent-amber); margin-top: 6px; }
+
+.badge { display:inline-block; background:var(--ezs-blue); color:#fff; border-radius:999px; font-size:10.5px; padding:2px 8px; font-weight:700; letter-spacing:.03em; }
+
+footer.app-footer { text-align: center; font-size: 11px; color: var(--muted); padding: 20px; }
+
+@media (max-width: 480px) {
+  header.app-header h1 { font-size: 13.5px; }
+  nav.tabs { top: 50px; }
+}

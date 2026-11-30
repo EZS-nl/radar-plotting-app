@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RNOL Plotting Trainer</title>
+<meta name="description" content="EZS RNOL manual radar plotting trainer — step-by-step relative-motion plotting, exercises, and practice.">
+<meta name="theme-color" content="#1d3f8f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="app-header">
+  <img class="logo" src="icons/icon-192.png" alt="EZS logo">
+  <div class="titles">
+    <h1>RNOL Plotting Trainer</h1>
+    <p>Enkhuizer Zeevaartschool — manual radar plotting practice</p>
+  </div>
+  <button id="install-btn" class="btn small" style="display:none; margin-left:auto;">Install</button>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="learn">Learn</button>
+  <button data-tab="exercises">Exercises</button>
+  <button data-tab="lab">Maneuver Lab</button>
+  <button data-tab="rand">Random Practice</button>
+</nav>
+
+<main>
+
+  <!-- ===================== LEARN ===================== -->
+  <section id="panel-learn" class="panel active">
+    <h2 class="section-title">🎓 Learn — the 9-step method</h2>
+    <div class="card">
+      <p id="learn-summary" class="muted"></p>
+      <div class="board-wrap">
+        <canvas id="learn-canvas" class="board"></canvas>
+        <div id="learn-caption" class="step-caption"></div>
+        <div class="board-controls">
+          <button class="btn secondary small" id="learn-first">⏮ First</button>
+          <button class="btn small" id="learn-prev">◀ Back</button>
+          <button class="btn small" id="learn-next">Next ▶</button>
+          <button class="btn secondary small" id="learn-last">Reveal all ⏭</button>
+          <span class="step-progress" id="learn-progress"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== EXERCISES ===================== -->
+  <section id="panel-exercises" class="panel">
+    <h2 class="section-title">📝 Exercises</h2>
+    <div class="card">
+      <div class="field" style="max-width:220px;">
+        <label>Exercise</label>
+        <select id="ex-select"></select>
+      </div>
+    </div>
+    <div id="ex-body"></div>
+    <div class="card">
+      <div class="board-wrap">
+        <canvas id="ex-canvas" class="board"></canvas>
+        <div id="ex-caption" class="step-caption"></div>
+        <div class="board-controls">
+          <button class="btn secondary small" id="ex-first">⏮ First</button>
+          <button class="btn small" id="ex-prev">◀ Back</button>
+          <button class="btn small" id="ex-next">Next ▶</button>
+          <button class="btn secondary small" id="ex-last">Reveal all ⏭</button>
+          <span class="step-progress" id="ex-progress"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MANEUVER LAB ===================== -->
+  <section id="panel-lab" class="panel">
+    <h2 class="section-title">🧪 Maneuver Lab — your own numbers</h2>
+    <div class="card" id="lab-form">
+      <h3>Own ship &amp; two plots</h3>
+      <div class="row">
+        <div class="field"><label>Own course</label><input id="lab-own-crs" type="number" value="150" min="0" max="359"></div>
+        <div class="field"><label>Own speed (kn)</label><input id="lab-own-spd" type="number" value="10" step="0.1" min="0"></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div class="field"><label>Plot 1 time</label><input id="lab-t1" type="text" value="15:00" placeholder="HH:MM"></div>
+        <div class="field"><label>Plot 1 bearing</label><input id="lab-b1" type="number" value="130" min="0" max="359"></div>
+        <div class="field"><label>Plot 1 range (′)</label><input id="lab-r1" type="number" value="12.0" step="0.1" min="0"></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div class="field"><label>Plot 2 time</label><input id="lab-t2" type="text" value="15:12" placeholder="HH:MM"></div>
+        <div class="field"><label>Plot 2 bearing</label><input id="lab-b2" type="number" value="130" min="0" max="359"></div>
+        <div class="field"><label>Plot 2 range (′)</label><input id="lab-r2" type="number" value="8.2" step="0.1" min="0"></div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="lab-compute">Compute full report</button>
+      </div>
+      <div id="lab-result" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card" id="lab-maneuver-section" style="display:none;">
+      <h3>Add a manoeuvre</h3>
+      <div class="row">
+        <div class="field">
+          <label>Type</label>
+          <select id="lab-maneuver-kind">
+            <option value="course">Own course change (speed fixed)</option>
+            <option value="speed">Own speed change (course fixed)</option>
+            <option value="solveCourse">Solve course for desired CPA</option>
+            <option value="solveSpeed">Solve speed for desired CPA</option>
+          </select>
+        </div>
+        <div class="field"><label>Pivot time (avg. turn time)</label><input id="lab-pivot" type="text" value="15:15" placeholder="HH:MM"></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div class="field lab-maneuver-field" data-kind="course"><label>New course</label><input id="lab-new-crs" type="number" value="202"></div>
+        <div class="field lab-maneuver-field" data-kind="speed" style="display:none;"><label>New speed (kn)</label><input id="lab-new-spd" type="number" value="8" step="0.1"></div>
+        <div class="field lab-maneuver-field" data-kind="solveCourse" style="display:none;"><label>Desired CPA (′)</label><input id="lab-desired-cpa-c" type="number" value="3.0" step="0.1"></div>
+        <div class="field lab-maneuver-field" data-kind="solveCourse" style="display:none;"><label>Turn side</label>
+          <select id="lab-side"><option value="auto">Auto (smallest)</option><option value="stbd">Starboard</option><option value="port">Port</option></select>
+        </div>
+        <div class="field lab-maneuver-field" data-kind="solveSpeed" style="display:none;"><label>Desired CPA (′)</label><input id="lab-desired-cpa-s" type="number" value="3.0" step="0.1"></div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" id="lab-apply-maneuver">Apply manoeuvre</button>
+      </div>
+      <div id="lab-maneuver-result" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="board-wrap">
+        <canvas id="lab-canvas" class="board"></canvas>
+        <div id="lab-caption" class="step-caption"></div>
+        <div class="board-controls">
+          <button class="btn secondary small" id="lab-first">⏮ First</button>
+          <button class="btn small" id="lab-prev">◀ Back</button>
+          <button class="btn small" id="lab-next">Next ▶</button>
+          <button class="btn secondary small" id="lab-last">Reveal all ⏭</button>
+          <span class="step-progress" id="lab-progress"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== RANDOM PRACTICE ===================== -->
+  <section id="panel-rand" class="panel">
+    <h2 class="section-title">🎲 Random Practice</h2>
+    <div class="card">
+      <div class="row">
+        <button class="btn" id="rand-new">New problem</button>
+        <button class="btn secondary" id="rand-reveal">Reveal / check</button>
+      </div>
+      <div id="rand-scenario" style="margin-top:10px;"></div>
+      <div id="rand-result" style="margin-top:8px;"></div>
+    </div>
+    <div class="card">
+      <div class="board-wrap">
+        <canvas id="rand-canvas" class="board"></canvas>
+        <div id="rand-caption" class="step-caption"></div>
+        <div class="board-controls">
+          <button class="btn secondary small" id="rand-first">⏮ First</button>
+          <button class="btn small" id="rand-prev">◀ Back</button>
+          <button class="btn small" id="rand-next">Next ▶</button>
+          <button class="btn secondary small" id="rand-last">Reveal all ⏭</button>
+          <span class="step-progress" id="rand-progress"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="app-footer">EZS RNOL Plotting Trainer · works fully offline once loaded · see RNOL-Errata.md for a few answer-key discrepancies found while building this</footer>
+
+<script src="plotmath.js"></script>
+<script src="exercises.js"></script>
+<script src="board.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
