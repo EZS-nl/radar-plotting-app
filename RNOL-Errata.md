@@ -65,5 +65,5 @@ new course of **111°** (CPA′ 2.0 NM at 06:59).
 
 The answer key gives **105°**. That is the course you get when the tangent
 is drawn from 06:24, the last plot itself, so the key leaves out the 6
-minutes the question asks you to allow for. The app shows the key's value
-next to the computed 111°.
+minutes the question asks you to allow for. The app uses 111° and notes
+the key's 105° as an erratum.

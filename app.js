@@ -4,7 +4,7 @@
   const PM = window.PlotMath;
   const PS = window.PlotSteps;
   // Shown in the footer; keep in step with CACHE in sw.js.
-  const APP_VERSION = '2026-12-01';
+  const APP_VERSION = 'v2026.2.1';
   const verEl = document.getElementById('app-version');
   if (verEl) verEl.textContent = APP_VERSION;
 
@@ -304,7 +304,7 @@
         Object.keys(official).forEach(k => {
           if (k === 'note') return;
           const val = typeof official[k] === 'number' ? (k === 'CRS' ? fmt0(official[k]) + '°' : fmt1(official[k]) + (k === 'SPD' ? ' kn' : (k === 'TCPA' ? '' : ' NM'))) : official[k];
-          html += `<div class="pill official"><span class="muted">official ${k}</span><b>${val}</b></div>`;
+          html += `<div class="pill official"><span class="muted">answer ${k}</span><b>${val}</b></div>`;
         });
         html += '</div>';
         if (official.note) html += `<div class="note">⚠ ${official.note}</div>`;
