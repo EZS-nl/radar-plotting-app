@@ -22,7 +22,7 @@
       ],
       answers: {
         a: { CPA: 0, TCPA: '06:54', CRS: 172, SPD: 7 },
-        b: { CRS: 105, note: 'With P at 06:30 (6 min after the last plot) the tangent gives 111°. The answer key’s 105° is what you get with P at 06:24 itself, i.e. without the 6 minutes.' },
+        b: { CRS: 105, note: 'The answer is 111° (P at 06:30). The answer key’s 105° leaves out the 6 minutes: it is the course with P at the last plot, 06:24. See RNOL-Errata.md.' },
       },
     },
     {

@@ -55,3 +55,15 @@ timing — this looks like an accumulated ruler-reading drift across editions
 of the material rather than a single clear "correct" number. Worth
 flagging to students that this particular CPA figure shouldn't be trusted
 to better than half a mile.
+
+## 3. Exercise 1b — the answer key leaves out the 6 minutes
+
+Exercise 1b (desired CPA 2 NM; 6 minutes to calculate and change course;
+new course at time P) has P at **06:30**, 6 minutes after the last plot.
+A tangent from P at 06:30 to the 2 NM circle, turning to starboard, gives a
+new course of **111°** (CPA′ 2.0 NM at 06:59).
+
+The answer key gives **105°**. That is the course you get when the tangent
+is drawn from 06:24, the last plot itself, so the key leaves out the 6
+minutes the question asks you to allow for. The app shows the key's value
+next to the computed 111°.
