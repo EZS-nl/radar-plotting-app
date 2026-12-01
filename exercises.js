@@ -22,7 +22,7 @@
       ],
       answers: {
         a: { CPA: 0, TCPA: '06:54', CRS: 172, SPD: 7 },
-        b: { CRS: 105, note: 'The answer is 111° (P at 06:30). The answer key’s 105° leaves out the 6 minutes: it is the course with P at the last plot, 06:24. See RNOL-Errata.md.' },
+        b: { CRS: 111, note: 'Erratum: the answer key gives 105°, which leaves out the 6 minutes (it is the course with P at the last plot, 06:24). With P at 06:30 the course is 111°. See RNOL-Errata.md.' },
       },
     },
     {
@@ -166,7 +166,7 @@
       answers: {
         a: {
           A: { CPA: 0.6, TCPA: '14:55', CRS: 72, SPD: 9.6 },
-          B: { CPA: 3.1, TCPA: 'n/a', CRS: 125, SPD: 13.0, note: 'Steady bearing AND steady range (230°/4.0 NM in all three plots) — B is in company, same true course/speed as own ship, zero closure. CPA = current range, no TCPA. (The answer key’s “CPA 3.1” does not fit this steady-bearing, steady-range data and looks like it belongs to a different edition of this exercise — the computed 4.0 NM follows from the plots. See RNOL-Errata.md.)' },
+          B: { CPA: 4.0, TCPA: 'n/a', CRS: 125, SPD: 13.0, note: 'Steady bearing AND steady range (230°/4.0 NM in all three plots) — B is in company, same true course/speed as own ship, zero closure. CPA = current range, no TCPA. Erratum: the answer key gives CPA 3.1, which does not fit this steady-bearing, steady-range data. See RNOL-Errata.md.' },
         },
         b: { SPD: 9.2 },
         c: { CPA: 3.0, TCPA: '15:01' },
