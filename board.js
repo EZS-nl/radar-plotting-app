@@ -504,15 +504,31 @@
   }
 
   // Existing plot as the starting frame for a manoeuvre: Z–X (in the same
-  // X→Z direction as the full report), X, Y, the old line extended past Y,
-  // and the pivot P on it.
+  // X→Z direction as the full report), X, Y, the relative approach line
+  // X→Y extended past Y, and the pivot P on it. The approach line is drawn
+  // exactly as in the full report (step 6): P is plotted on it, so it must
+  // read as a plotted line, not as faint grid.
   function existingFrame(api, report, sub, pivotPos, pivotT) {
+    const xy = PM.sub(report.Y, report.X);
+    api.rayThrough(report.X, xy, api.colors.approach, 2.2, null, 'single');
+    // P is often only a few minutes past Y (or on it), so their labels would
+    // collide. Each leader goes as square off the line as the diagonal
+    // allows: P's and X's on the open side, Y's and Z's on Z's side (Z's
+    // pointing away from the line). (Screen y runs down, hence the -y.)
+    // (No relative motion, X = Y: any reference direction will do.)
+    const f = PM.norm(xy) > 1e-9 ? PM.unit({ x: xy.x, y: -xy.y }) : { x: 1, y: 0 };
+    const diags = [[1, -1], [-1, -1], [1, 1], [-1, 1]];
+    const along = (d) => Math.abs(d[0] * f.x + d[1] * f.y);
+    const side = (d) => Math.sign(f.x * d[1] - f.y * d[0]) || 1;
+    const squarest = (s) => diags.filter((d) => side(d) === s).sort((a, b) => along(a) - along(b))[0];
+    const xz = PM.sub(report.Z, report.X);
+    const zSide = side([xz.x, -xz.y]);
+    const zDir = squarest(zSide), yDir = zDir, pDir = squarest(-zSide);
     api.seg(report.X, report.Z, api.colors.own, 1.6, null, 'single');
-    api.fix(report.Z, 'Z', sub, null, api.colors.own);
-    api.fix(report.X, 'X', sub, fmtHm(report.t1), api.colors.approach);
-    api.fix(report.Y, 'Y', sub, fmtHm(report.t2), api.colors.approach);
-    api.rayThrough(report.X, PM.sub(report.Y, report.X), api.colors.grid, 1.4, [3, 3], 'single');
-    api.fix(pivotPos, 'P', sub, fmtHm(pivotT), api.colors.circle, { dirX: 1, dirY: -1 });
+    api.fix(report.Z, 'Z', sub, null, api.colors.own, { dirX: zDir[0], dirY: zDir[1] });
+    api.fix(report.X, 'X', sub, fmtHm(report.t1), api.colors.approach, { dirX: pDir[0], dirY: pDir[1] });
+    api.fix(report.Y, 'Y', sub, fmtHm(report.t2), api.colors.approach, { dirX: yDir[0], dirY: yDir[1] });
+    api.fix(pivotPos, 'P', sub, fmtHm(pivotT), api.colors.circle, { dirX: pDir[0], dirY: pDir[1] });
   }
 
   function buildManeuverSteps(report, pivotT, opts) {
