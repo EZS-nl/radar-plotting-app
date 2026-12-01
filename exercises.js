@@ -18,8 +18,12 @@
       }],
       questions: [
         { id: 'a', text: 'Full report at 06:24 hrs', type: 'fullreport', target: 'S' },
+        { id: 'b', text: 'The desired CPA is 2 NM. It will take us 6 minutes to calculate and change course. What is the desired new course at time P?', type: 'solveCourse', target: 'S', pivot: '06:30', desiredCPA: 2.0, side: 'stbd' },
       ],
-      answers: { a: { CPA: 0, TCPA: '06:54', CRS: 172, SPD: 7 } },
+      answers: {
+        a: { CPA: 0, TCPA: '06:54', CRS: 172, SPD: 7 },
+        b: { CRS: 105, note: 'With P at 06:30 (6 min after the last plot) the tangent gives 111°. The answer key’s 105° is what you get with P at 06:24 itself, i.e. without the 6 minutes.' },
+      },
     },
     {
       id: 2,
