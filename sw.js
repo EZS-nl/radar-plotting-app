@@ -1,5 +1,9 @@
-/* RNOL Plotting Trainer — minimal offline cache */
-const CACHE = 'rnol-plot-v1';
+/* RNOL Plotting Trainer — offline cache.
+   Network first: when online, students always get the latest files, and
+   the cache is refreshed as a side effect. Offline, the cached copy is
+   served. Bump CACHE (and APP_VERSION in app.js) with every release so
+   old caches are removed on activation. */
+const CACHE = 'rnol-plot-2026-12-01';
 const ASSETS = [
   './',
   './index.html',
@@ -9,40 +13,46 @@ const ASSETS = [
   './board.js',
   './app.js',
   './manifest.json',
+  './RNOL-Errata.md',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-512-maskable.png',
 ];
 
 self.addEventListener('install', (event) => {
+  // No catch here: if precaching fails the install fails and the browser
+  // retries later, instead of activating a worker with an empty cache.
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((resp) => {
-          if (resp && resp.ok) {
-            const copy = resp.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return resp;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    fetch(req, { cache: 'no-cache' })
+      .then((resp) => {
+        if (resp && resp.ok) {
+          const copy = resp.clone();
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(req, copy)));
+        }
+        return resp;
+      })
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true }).then((cached) =>
+          cached || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)
+        ).then((r) => r || Response.error())
+      )
   );
 });
