@@ -87,12 +87,12 @@
       <div class="row" style="margin-top:8px;">
         <div class="field"><label>Plot 1 time</label><input id="lab-t1" type="text" value="15:00" placeholder="HH:MM"></div>
         <div class="field"><label>Plot 1 bearing</label><input id="lab-b1" type="number" value="130" min="0" max="359"></div>
-        <div class="field"><label>Plot 1 range (′)</label><input id="lab-r1" type="number" value="12.0" step="0.1" min="0"></div>
+        <div class="field"><label>Plot 1 range (NM)</label><input id="lab-r1" type="number" value="12.0" step="0.1" min="0"></div>
       </div>
       <div class="row" style="margin-top:8px;">
         <div class="field"><label>Plot 2 time</label><input id="lab-t2" type="text" value="15:12" placeholder="HH:MM"></div>
         <div class="field"><label>Plot 2 bearing</label><input id="lab-b2" type="number" value="130" min="0" max="359"></div>
-        <div class="field"><label>Plot 2 range (′)</label><input id="lab-r2" type="number" value="8.2" step="0.1" min="0"></div>
+        <div class="field"><label>Plot 2 range (NM)</label><input id="lab-r2" type="number" value="8.2" step="0.1" min="0"></div>
       </div>
       <div class="row" style="margin-top:10px;">
         <button class="btn" id="lab-compute">Compute full report</button>
@@ -112,16 +112,16 @@
             <option value="solveSpeed">Solve speed for desired CPA</option>
           </select>
         </div>
-        <div class="field"><label>Pivot time (avg. turn time)</label><input id="lab-pivot" type="text" value="15:15" placeholder="HH:MM"></div>
+        <div class="field"><label>Pivot P (avg. manoeuvre time)</label><input id="lab-pivot" type="text" value="15:15" placeholder="HH:MM"></div>
       </div>
       <div class="row" style="margin-top:8px;">
         <div class="field lab-maneuver-field" data-kind="course"><label>New course</label><input id="lab-new-crs" type="number" value="202"></div>
         <div class="field lab-maneuver-field" data-kind="speed" style="display:none;"><label>New speed (kn)</label><input id="lab-new-spd" type="number" value="8" step="0.1"></div>
-        <div class="field lab-maneuver-field" data-kind="solveCourse" style="display:none;"><label>Desired CPA (′)</label><input id="lab-desired-cpa-c" type="number" value="3.0" step="0.1"></div>
+        <div class="field lab-maneuver-field" data-kind="solveCourse" style="display:none;"><label>Desired CPA (NM)</label><input id="lab-desired-cpa-c" type="number" value="3.0" step="0.1"></div>
         <div class="field lab-maneuver-field" data-kind="solveCourse" style="display:none;"><label>Turn side</label>
-          <select id="lab-side"><option value="auto">Auto (smallest)</option><option value="stbd">Starboard</option><option value="port">Port</option></select>
+          <select id="lab-side"><option value="stbd" selected>Starboard</option><option value="port">Port</option><option value="auto">Either (smallest change)</option></select>
         </div>
-        <div class="field lab-maneuver-field" data-kind="solveSpeed" style="display:none;"><label>Desired CPA (′)</label><input id="lab-desired-cpa-s" type="number" value="3.0" step="0.1"></div>
+        <div class="field lab-maneuver-field" data-kind="solveSpeed" style="display:none;"><label>Desired CPA (NM)</label><input id="lab-desired-cpa-s" type="number" value="3.0" step="0.1"></div>
       </div>
       <div class="row" style="margin-top:10px;">
         <button class="btn" id="lab-apply-maneuver">Apply manoeuvre</button>
@@ -172,7 +172,7 @@
 
 </main>
 
-<footer class="app-footer">EZS RNOL Plotting Trainer · works fully offline once loaded · see RNOL-Errata.md for a few answer-key discrepancies found while building this</footer>
+<footer class="app-footer">EZS RNOL Plotting Trainer · version <span id="app-version"></span> · works offline once loaded · <a href="RNOL-Errata.md">answer-key discrepancies</a></footer>
 
 <script src="plotmath.js"></script>
 <script src="exercises.js"></script>

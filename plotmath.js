@@ -87,8 +87,8 @@
     // Degenerate case: zero relative motion (steady bearing AND steady
     // range -> echo is "in company", same true course/speed as own ship).
     // There is no closing/opening; CPA is simply the current range and
-    // TCPA is not applicable (flagged via tcpaNA).
-    let CPA, TCPA = plot1.t, foot = X, t_foot = 0, tcpaNA = false;
+    // TCPA is not applicable (flagged via tcpaNA, TCPA = null).
+    let CPA, TCPA = null, foot = X, t_foot = 0, tcpaNA = false;
     if (L2 > 1e-9) {
       t_foot = -dot(X, XY) / L2;
       foot = add(X, scale(XY, t_foot));
@@ -104,12 +104,16 @@
     const Tv = scale(sub(Y, Z), 1 / dtH); // target true velocity, nm/h
     const CRS = bearingOf(Tv);
     const SPD = norm(Tv);
+    // CPA already behind us: the closest point on the relative line lies
+    // at or before the last plot, so the echo is now opening. The CPA/TCPA
+    // values are then history, not a warning.
+    const cpaPassed = !tcpaNA && TCPA <= plot2.t + 1e-9;
 
     return {
       X, Y, Z, R, Tv, foot, t_foot,
       dtMin, dtH,
       t1: plot1.t, t2: plot2.t,
-      CPA, TCPA, CRS, SPD, tcpaNA,
+      CPA, TCPA, CRS, SPD, tcpaNA, cpaPassed,
       ownCrs: own.crs, ownSpd: own.spd,
     };
   }
@@ -131,10 +135,12 @@
   // velocity vector R2 (nm per MINUTE, matching R's units).
   function lineReport(pivotPos, pivotTAbs, R2perMin) {
     const L2 = dot(R2perMin, R2perMin);
-    if (L2 < 1e-9) return { CPA: norm(pivotPos), TCPA: pivotTAbs, foot: pivotPos };
+    if (L2 < 1e-9) return { CPA: norm(pivotPos), TCPA: null, tcpaNA: true, foot: pivotPos, t_foot: 0, cpaPassed: false };
     const t_foot = -dot(pivotPos, R2perMin) / L2;
     const foot = add(pivotPos, scale(R2perMin, t_foot));
-    return { CPA: norm(foot), TCPA: pivotTAbs + t_foot, foot, t_foot };
+    // t_foot < 0: the closest point on the new line lies before the
+    // pivot, i.e. after the manoeuvre the echo only opens.
+    return { CPA: norm(foot), TCPA: pivotTAbs + t_foot, foot, t_foot, tcpaNA: false, cpaPassed: t_foot < 0 };
   }
 
   // ---- maneuver: course and/or speed change (own speed/course both free) -
@@ -150,11 +156,25 @@
   }
 
   // ---- solve: new own course for a desired CPA' (own speed held constant)
-  // side: 'stbd' | 'port' | 'auto' (auto = smallest |course change|, ties -> stbd)
+  // side: 'stbd' | 'port' | 'auto' (auto = smallest |course change|)
+  // opts.cross: 'astern' | 'ahead' — keep only solutions where own ship
+  //   passes astern of / ahead of the target.
+  // A side or cross filter that leaves nothing returns [] — it never
+  // falls back to the other side silently.
+  // Solutions whose new relative speed is below MIN_REL_KN are dropped:
+  // own ship then almost matches the target's velocity and the "CPA" lies
+  // hours away, which is not a manoeuvre anyone would plot.
   // Returns array of candidate solutions sorted by |course change|, each:
-  //   { course, deltaCourse, CPA, TCPA, pivotPos, tangentPoint, side }
-  function solveCourseForCPA(report, pivotTAbs, ownSpd, desiredCPA, side) {
+  //   { course, deltaCourse, CPA, TCPA, pivotPos, tangentPoint, side, passes, relSpd }
+  const MIN_REL_KN = 1;
+  function passesOf(report, lr) {
+    // Target ahead of own ship along the target's own course at CPA'
+    // means own ship crosses the target's stern.
+    return dot(lr.foot, report.Tv) > 0 ? 'astern' : 'ahead';
+  }
+  function solveCourseForCPA(report, pivotTAbs, ownSpd, desiredCPA, side, opts) {
     side = side || 'auto';
+    opts = opts || {};
     const pivotPos = posOnRelLine(report, pivotTAbs);
     const L = norm(pivotPos);
     if (L <= desiredCPA + 1e-9) {
@@ -187,11 +207,16 @@
         if (fwd < 0.999) continue; // must reproduce the SAME-direction tangent line
         const dCourse = deltaCourse(report.ownCrs, thetaDeg);
         const turnSide = dCourse >= 0 ? 'stbd' : 'port';
-        const lr = lineReport(pivotPos, pivotTAbs, scale(sub(report.Tv, ov2), 1 / 60));
+        const relSpd = norm(rel);
+        if (relSpd < MIN_REL_KN) continue;
+        const lr = lineReport(pivotPos, pivotTAbs, scale(rel, 1 / 60));
+        if (results.some(r => Math.abs(deltaCourse(r.course, thetaDeg)) < 1e-6)) continue;
         results.push({
           course: thetaDeg,
           deltaCourse: dCourse,
           side: turnSide,
+          passes: passesOf(report, lr),
+          relSpd,
           CPA: lr.CPA,
           TCPA: lr.TCPA,
           pivotPos, tangentPoint: T,
@@ -201,24 +226,24 @@
 
     results.sort((a, b) => Math.abs(a.deltaCourse) - Math.abs(b.deltaCourse));
 
-    if (side === 'auto') return results;
-    const filtered = results.filter(r => r.side === side);
-    return filtered.length ? filtered : results;
+    let out = results;
+    if (opts.cross) out = out.filter(r => r.passes === opts.cross);
+    if (side !== 'auto') out = out.filter(r => r.side === side);
+    return out;
   }
 
   // ---- chained maneuver: course change, then revert when the target is
-  // ABEAM of the (new) own heading, 1 minute before which the revert turn
-  // begins, taking `turnMin` minutes (pivot = the abeam instant itself,
-  // since starting 1 min before and turning for turnMin==2 min centres the
-  // average-turn instant exactly on the abeam moment for the validated
-  // EZS worksheet case). Returns the full chain for drawing + the final
-  // CPA/TCPA.
+  // ABEAM of the (new) own heading. The revert turn begins `leadMin`
+  // minutes before abeam (default 1) and takes `turnMin` minutes, so the
+  // pivot is the turn's average instant: abeam - leadMin + turnMin/2.
+  // Returns the full chain for drawing + the final CPA/TCPA.
   // NOTE: "abeam" means the TARGET's relative-position vector is
   // perpendicular to OWN SHIP'S HEADING — this is generally a different
   // instant from TCPA' (which is perpendicular to the relative-VELOCITY
   // vector). Conflating the two was a real bug caught while validating
   // Exercise 2c — see RNOL-Errata.md.
-  function abeamRevertManeuver(report, pivot1TAbs, crs1, spd1, revertCrs, revertSpd, turnMin) {
+  function abeamRevertManeuver(report, pivot1TAbs, crs1, spd1, revertCrs, revertSpd, turnMin, leadMin) {
+    if (leadMin == null) leadMin = 1;
     const pos1 = posOnRelLine(report, pivot1TAbs);
     const ov1 = p2xy(crs1, spd1);
     const R1 = scale(sub(report.Tv, ov1), 1 / 60); // nm/min
@@ -231,14 +256,14 @@
       ? pivot1TAbs - dot(pos1, hd) / denom
       : pivot1TAbs;
 
-    const pivot2TAbs = tAbeam; // starts 1 min before abeam, turnMin duration -> midpoint == abeam instant when (turnMin/2)==1
+    const pivot2TAbs = tAbeam - leadMin + turnMin / 2;
     const pos2 = posOnLine(pos1, pivot1TAbs, R1, pivot2TAbs);
     const ov2 = p2xy(revertCrs, revertSpd);
     const R2 = scale(sub(report.Tv, ov2), 1 / 60);
     const leg2 = lineReport(pos2, pivot2TAbs, R2);
 
     return {
-      pos1, R1, leg1, tAbeam, pos2, R2, leg2,
+      pos1, R1, leg1, tAbeam, pivot2TAbs, pos2, R2, leg2,
       CPA: leg2.CPA, TCPA: leg2.TCPA,
     };
   }
@@ -287,7 +312,7 @@
       const ov2 = scale(dir, spd);
       const R2 = scale(sub(report.Tv, ov2), 1 / 60);
       const lr = lineReport(pivotPos, pivotTAbs, R2);
-      return { speed: spd, CPA: lr.CPA, TCPA: lr.TCPA, pivotPos };
+      return { speed: spd, CPA: lr.CPA, TCPA: lr.TCPA, pivotPos, passes: passesOf(report, lr) };
     });
   }
 
@@ -299,7 +324,7 @@
     const ownSpd = Math.round(pick(5, 20) * 10) / 10;
     const t1 = Math.round(pick(0, 23)) * 60 + [0, 6, 12, 18, 24, 30][Math.floor(rng() * 6)];
     const dt = [6, 12, 18, 24][Math.floor(rng() * 4)];
-    const brg1 = Math.round(pick(0, 359));
+    const brg1 = Math.round(pick(0, 359)) % 360;
     const rng1 = Math.round(pick(4, 14) * 10) / 10;
     // pick a target true course/speed, derive plot2 from physics so it's
     // always a valid, solvable, non-degenerate scenario
@@ -312,13 +337,17 @@
     const Z = sub(X, scale(ov, dtH));
     const Tv = p2xy(tgtCrs, tgtSpd);
     const Y = add(Z, scale(Tv, dtH));
-    const yp = bearingOf(Y), yr = norm(Y);
+    const yr = norm(Y);
     if (yr < 1 || yr > 20) return randomExercise(rng); // retry if off-scale
-    return {
-      own,
-      plot1: { t: t1, brg: brg1, rng: rng1 },
-      plot2: { t: t1 + dt, brg: Math.round(yp * 10) / 10, rng: Math.round(yr * 10) / 10 },
-    };
+    // Round to what is shown on screen (whole degrees, 0.1 NM) so the
+    // student's plot and the app's answer use the same numbers.
+    const plot1 = { t: t1, brg: brg1, rng: rng1 };
+    const plot2 = { t: t1 + dt, brg: Math.round(bearingOf(Y)) % 360, rng: Math.round(yr * 10) / 10 };
+    // Practice targets should still be closing: retry when the CPA has
+    // already passed by the second plot, or when there is no relative motion.
+    const chk = fullReport(own, plot1, plot2);
+    if (chk.tcpaNA || chk.cpaPassed) return randomExercise(rng);
+    return { own, plot1, plot2 };
   }
 
   global.PlotMath = {
