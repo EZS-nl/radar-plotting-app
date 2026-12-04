@@ -823,5 +823,5 @@
   }
 
   global.PlotBoard = PlotBoard;
-  global.PlotSteps = { buildFullReportSteps, buildManeuverSteps, existingFrame, pickRange, fmtHm, nm };
+  global.PlotSteps = { buildFullReportSteps, buildManeuverSteps, existingFrame, pickRange, fmtHm, nm, nm2, stepOff };
 })(typeof window !== 'undefined' ? window : globalThis);
