@@ -154,6 +154,13 @@
     if (ex.questions.length) plotQuestion(ex, ex.questions[0], idx);
   }
 
+  // Plots between the first and the last (the worksheet gives three).
+  function midPlotsOf(tg) {
+    return tg.plots.slice(1, -1).map(p => ({ t: parseT(p.t), brg: p.brg, rng: p.rng }));
+  }
+  // A question's turn window (e.g. 16:43–16:45), in minutes, if it has one.
+  function turnOf(q) { return q && q.turn ? q.turn.map(parseT) : undefined; }
+
   function computeQuestion(ex, q) {
     // Returns { steps, result } where result has whichever of
     // {CPA,TCPA,CRS,SPD,course,speed} apply.
@@ -167,7 +174,7 @@
           const first = tg.plots[0], last = tg.plots[tg.plots.length - 1];
           return PS.buildFullReportSteps(ex.own,
             { t: parseT(first.t), brg: first.brg, rng: first.rng },
-            { t: parseT(last.t), brg: last.brg, rng: last.rng }, n);
+            { t: parseT(last.t), brg: last.brg, rng: last.rng }, n, { midPlots: midPlotsOf(tg) });
         });
         return { multi: combos };
       }
@@ -175,27 +182,27 @@
       const first = tg.plots[0], last = tg.plots[tg.plots.length - 1];
       const built = PS.buildFullReportSteps(ex.own,
         { t: parseT(first.t), brg: first.brg, rng: first.rng },
-        { t: parseT(last.t), brg: last.brg, rng: last.rng }, q.target);
+        { t: parseT(last.t), brg: last.brg, rng: last.rng }, q.target, { midPlots: midPlotsOf(tg) });
       return built;
     }
 
     if (q.type === 'maneuver') {
       const rep = reportOf(q.target);
-      const built = PS.buildManeuverSteps(rep, parseT(q.pivot), { kind: 'both', newCrs: q.newCrs, newSpd: q.newSpd, sub: q.target });
+      const built = PS.buildManeuverSteps(rep, parseT(q.pivot), { kind: 'both', newCrs: q.newCrs, newSpd: q.newSpd, sub: q.target, turn: turnOf(q) });
       exState['maneuver_' + q.id] = built.result;
       return built;
     }
 
     if (q.type === 'solveCourse') {
       const rep = reportOf(q.target);
-      const built = PS.buildManeuverSteps(rep, parseT(q.pivot), { kind: 'solveCourse', desiredCPA: q.desiredCPA, side: q.side, cross: q.crossAstern ? 'astern' : undefined, sub: q.target });
+      const built = PS.buildManeuverSteps(rep, parseT(q.pivot), { kind: 'solveCourse', desiredCPA: q.desiredCPA, side: q.side, cross: q.crossAstern ? 'astern' : undefined, sub: q.target, turn: turnOf(q) });
       exState['solveCourse_' + q.id] = built.result;
       return built;
     }
 
     if (q.type === 'solveSpeed') {
       const rep = reportOf(q.target);
-      const built = PS.buildManeuverSteps(rep, parseT(q.pivot), { kind: 'solveSpeed', desiredCPA: q.desiredCPA, sub: q.target });
+      const built = PS.buildManeuverSteps(rep, parseT(q.pivot), { kind: 'solveSpeed', desiredCPA: q.desiredCPA, sub: q.target, turn: turnOf(q) });
       exState['solveSpeed_' + q.id] = built.result;
       return built;
     }
@@ -207,7 +214,7 @@
       const newCrs = q.usesCourseFrom ? (prevResult ? prevResult.course : rep.ownCrs) : rep.ownCrs;
       const newSpd = q.usesSpeedFrom ? (prevResult ? prevResult.speed : rep.ownSpd) : rep.ownSpd;
       const pivot = parseT(pivotQ.pivot);
-      const built = PS.buildManeuverSteps(rep, pivot, { kind: 'both', newCrs, newSpd, sub: q.target });
+      const built = PS.buildManeuverSteps(rep, pivot, { kind: 'both', newCrs, newSpd, sub: q.target, turn: turnOf(pivotQ) });
       return built;
     }
 
