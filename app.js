@@ -214,6 +214,23 @@
       const newCrs = q.usesCourseFrom ? (prevResult ? prevResult.course : rep.ownCrs) : rep.ownCrs;
       const newSpd = q.usesSpeedFrom ? (prevResult ? prevResult.speed : rep.ownSpd) : rep.ownSpd;
       const pivot = parseT(pivotQ.pivot);
+      if (pivotQ.target === q.target && (pivotQ.type === 'solveCourse' || pivotQ.type === 'solveSpeed')) {
+        // Same target as the solve question (5c, 6c): its plot already
+        // holds the answer. Start from that finished construction and show
+        // only CPA′/TCPA′.
+        const solved = computeQuestion(ex, pivotQ);
+        const n = solved.steps.length; // ..., New approach line, CPA′/TCPA′, Result
+        if (solved.result.course != null) {
+          const before = solved.steps.slice(0, n - 2);
+          const what = pivotQ.type === 'solveCourse' ? `course ${fmt0(solved.result.course)}°` : `speed ${fmt1(solved.result.speed)} kn`;
+          const steps = [
+            { caption: `<b>From (${pivotQ.id})</b> — the plot of (${pivotQ.id}) is still on the board: ${q.target}'s new approach line is the tangent <b>P→T</b>, with own ship on the new ${what}.`,
+              draw(api) { before.forEach((st, i) => st.draw(api, i)); } },
+            solved.steps[n - 2], solved.steps[n - 1],
+          ];
+          return { steps, points: solved.points, result: solved.result };
+        }
+      }
       const built = PS.buildManeuverSteps(rep, pivot, { kind: 'both', newCrs, newSpd, sub: q.target, turn: turnOf(pivotQ) });
       return built;
     }
@@ -227,14 +244,32 @@
       const lead = 1;
       const chain = PM.abeamRevertManeuver(rep, pivot1, prevQ.newCrs, prevQ.newSpd, q.revertCrs, q.revertSpd, q.turnMin, lead);
       const abeamPos = PM.posOnLine(chain.pos1, pivot1, chain.R1, chain.tAbeam);
+      const dt = rep.dtMin;
+      const run1 = PM.norm(chain.R1) * dt, run2 = PM.norm(chain.R2) * dt;
+      const abeamBrg = PM.bearingOf(abeamPos);
+      const toPort = PM.deltaCourse(prevQ.newCrs, abeamBrg) < 0;
+      const beamA = fmt0(prevQ.newCrs + 90), beamB = fmt0(prevQ.newCrs + 270);
+      const beamLine = Number(beamA) < Number(beamB) ? `${beamA}°–${beamB}°` : `${beamB}°–${beamA}°`;
+      const turnStart = chain.tAbeam - lead;
+      const p2IsAbeam = Math.abs(chain.pivot2TAbs - chain.tAbeam) < 1e-6;
+      const backToOriginal = q.revertCrs === rep.ownCrs && q.revertSpd === rep.ownSpd;
+      const leg2 = chain.leg2;
       const steps = [
         { caption: `<b>Leg 1</b> — existing plot; course change to ${fmt0(prevQ.newCrs)}° with P at ${timeStr(prevQ.pivot)} (as in the previous question). The new approach line runs through P.`,
           draw(api) { PS.existingFrame(api, rep, q.target, chain.pos1, pivot1); api.rayThrough(chain.pos1, chain.R1, api.colors.newLine, 2, [9, 5], 'single'); } },
-        { caption: `<b>Abeam instant</b> — the target is abeam when its bearing is perpendicular to own heading ${fmt0(prevQ.newCrs)}°: at <b>${hm(chain.tAbeam)}</b>. (Not the same instant as CPA′ — that's a common mix-up.)`,
+        { caption: `<b>Abeam</b> — draw the beam line of the new heading through the centre: ${beamLine}. ${q.target} is to ${toPort ? 'port' : 'starboard'}, so it comes abeam where the new approach line crosses <b>${fmt0(abeamBrg)}°</b>: ${PS.nm(PM.norm(abeamPos))} out, ${PS.nm2(PM.norm(PM.sub(abeamPos, chain.pos1)))} past P. ` +
+            PS.stepOff('X′→Y', run1, dt, 'P', 'that point', PM.norm(PM.sub(abeamPos, chain.pos1)), chain.tAbeam - pivot1, pivot1) +
+            ` → <b>abeam ${hm(chain.tAbeam)}</b>. This is not the same moment as CPA′ (${hm(chain.leg1.TCPA)}), which is a common mix-up.`,
           draw(api) { api.line({ x: 0, y: 0 }, abeamPos, api.colors.grid, 1, [2, 3]); api.fix(abeamPos, 'abeam', null, hm(chain.tAbeam), api.colors.circle, { dirX: -1, dirY: 1, horizLen: 24 }); } },
-        { caption: `<b>P2</b> — the turn back to ${fmt0(q.revertCrs)}° starts ${lead} min before abeam and takes ${q.turnMin} min, so its average instant is <b>${hm(chain.pivot2TAbs)}</b> → mark P2 and draw the new direction through it.`,
+        { caption: `<b>P2</b> — the turn back to ${fmt0(q.revertCrs)}° starts at ${hm(turnStart)}, ${lead} min before abeam, and takes ${q.turnMin} min, so its average instant is <b>${hm(chain.pivot2TAbs)}</b>` +
+            (p2IsAbeam ? `, the abeam moment itself: <b>P2 is the abeam point</b>.` : ` → mark <b>P2</b> on the new approach line.`) +
+            (backToOriginal
+              ? ` Back on ${fmt0(q.revertCrs)}°/${q.revertSpd} kn with ${q.target} unchanged, the relative motion is the <b>original X→Y</b> again, so draw a line through P2 parallel to X→Y.`
+              : ` Find the relative motion for ${fmt0(q.revertCrs)}°/${q.revertSpd} kn from Z as before, and draw it through P2.`),
           draw(api) { api.fix(chain.pos2, 'P2', null, hm(chain.pivot2TAbs), api.colors.circle, { dirX: 1, dirY: -1 }); api.rayThrough(chain.pos2, chain.R2, api.colors.newCpa, 2.2, [9, 5], 'single'); } },
-        { caption: `<b>Result</b> — <b>CPA″ = ${fmt1(chain.CPA)} NM</b>, <b>TCPA″ = ${hm(chain.TCPA)}</b>.`,
+        { caption: `<b>Result</b> — drop a perpendicular from the centre to that line → <b>CPA″ = ${fmt1(chain.CPA)} NM</b>. For TCPA″, ` +
+            PS.stepOff(backToOriginal ? 'X→Y' : 'the new relative run', run2, dt, 'P2', 'the foot', PM.norm(PM.sub(leg2.foot, chain.pos2)), chain.TCPA - chain.pivot2TAbs, chain.pivot2TAbs).replace(/^S/, 's') +
+            ` → <b>TCPA″ = ${hm(chain.TCPA)}</b>.`,
           draw(api) { api.line({ x: 0, y: 0 }, chain.leg2.foot, api.colors.newCpa, 2); api.fix(chain.leg2.foot, 'CPA″ ' + fmt1(chain.CPA) + ' NM', null, hm(chain.TCPA), api.colors.newCpa, { horizLen: 22 }); } },
       ];
       return { steps, points: [rep.X, rep.Y, rep.Z, chain.pos1, chain.pos2, abeamPos, chain.leg2.foot], result: { CPA: chain.CPA, TCPA: chain.TCPA, cpaPassed: chain.leg2.cpaPassed } };
@@ -260,8 +295,36 @@
         { t: parseT(srcPlots[0].t), brg: srcPlots[0].brg, rng: srcPlots[0].rng },
         { t: parseT(srcPlots[1].t), brg: srcPlots[1].brg, rng: srcPlots[1].rng },
         q.target + "'");
-      if (q.type === 'freshPlot') exState.freshReport = built.report;
-      return built;
+      const rep2 = built.report;
+      if (q.type === 'freshPlot') {
+        exState.freshReport = rep2;
+        let steps = built.steps.slice();
+        if (official != null && computed && Math.abs(PM.deltaCourse(official, computed.course)) >= 0.5) {
+          steps[0] = Object.assign({}, steps[0], { caption: steps[0].caption +
+            ` Own ship is now on <b>${fmt0(official)}°</b>: the answer key's course for (${fromId}); the plot in (${fromId}) gives ≈ ${fmt0(computed.course)}°.` });
+        }
+        // The question asks which manoeuvre the target made: compare its
+        // course and speed with the first report.
+        const old = exState.report[q.target];
+        if (old) {
+          const dC = PM.deltaCourse(old.CRS, rep2.CRS);
+          const ratio = rep2.SPD / old.SPD;
+          const courseTxt = Math.abs(dC) < 10 ? 'kept roughly its course' : `turned about ${Math.round(Math.abs(dC))}° to ${dC > 0 ? 'starboard' : 'port'}`;
+          const speedTxt = ratio < 0.8 ? `slowed down, to about ${Math.round(rep2.SPD)} kn` : ratio > 1.2 ? `speeded up, to about ${Math.round(rep2.SPD)} kn` : 'kept its speed';
+          steps.push({ caption: `<b>Compare</b> — before, ${q.target} was on ${fmt0(old.CRS)}° at ${fmt1(old.SPD)} kn. Now it is on ${fmt0(rep2.CRS)}° at ${fmt1(rep2.SPD)} kn. <b>${q.target} ${courseTxt} and ${speedTxt}.</b>`, draw() {} });
+        }
+        return Object.assign({}, built, { steps });
+      }
+      // freshPlotResult (5f): the plot of the earlier question is already
+      // done, so start from it and show only steps 7 and 8.
+      const s = built.steps;
+      const shift = (st, by) => Object.assign({}, st, { draw: (api, shown) => st.draw(api, shown + by) });
+      const steps = [
+        { caption: `<b>From (${q.usesPlotFrom})</b> — the plot of (${q.usesPlotFrom}) is still on the board: X, Y, Z and the new approach line of ${q.target}.`,
+          draw(api) { s.slice(0, 6).forEach((st, i) => st.draw(api, i)); } },
+        shift(s[6], 5), shift(s[7], 5),
+      ];
+      return Object.assign({}, built, { steps });
     }
 
     return null;
