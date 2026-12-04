@@ -39,7 +39,7 @@
       }],
       questions: [
         { id: 'a', text: 'Full report at 16:41 hrs', type: 'fullreport', target: 'A' },
-        { id: 'b', text: 'At 16:43 a course change of 50° to starboard was implemented so own ship was heading 296 at 16:45. What will the new CPA and TCPA become?', type: 'maneuver', target: 'A', pivot: '16:44', newCrs: 296, newSpd: 15 },
+        { id: 'b', text: 'At 16:43 a course change of 50° to starboard was implemented so own ship was heading 296 at 16:45. What will the new CPA and TCPA become?', type: 'maneuver', target: 'A', pivot: '16:44', turn: ['16:43', '16:45'], newCrs: 296, newSpd: 15 },
         { id: 'c', text: '1 minute before ship A is seen abeam (bearing perpendicular to own heading), own ship is brought back to original heading of 246°; this course change also takes 2 minutes. What will the new CPA and TCPA become?', type: 'abeamRevert', target: 'A', revertCrs: 246, revertSpd: 15, turnMin: 2 },
       ],
       answers: {
@@ -61,7 +61,7 @@
       }],
       questions: [
         { id: 'a', text: 'Full report at 18:12 hrs', type: 'fullreport', target: 'S' },
-        { id: 'b', text: 'At 18:14 speed was reduced to 10 kts, on the log at 18:18. What will the new CPA and TCPA become?', type: 'maneuver', target: 'S', pivot: '18:16', newCrs: 330, newSpd: 10 },
+        { id: 'b', text: 'At 18:14 speed was reduced to 10 kts, on the log at 18:18. What will the new CPA and TCPA become?', type: 'maneuver', target: 'S', pivot: '18:16', turn: ['18:14', '18:18'], newCrs: 330, newSpd: 10 },
       ],
       answers: {
         a: { CPA: 0, TCPA: '18:40', CRS: 35, SPD: 12.7 },
@@ -81,7 +81,7 @@
       }],
       questions: [
         { id: 'a', text: 'Full report at 21:12 hrs', type: 'fullreport', target: 'A' },
-        { id: 'b', text: 'Between 21:15 and 21:17 course was changed so own ship crosses the target’s stern at 2.0 miles. Which course is this?', type: 'solveCourse', target: 'A', pivot: '21:16', desiredCPA: 2.0, side: 'auto', crossAstern: true },
+        { id: 'b', text: 'Between 21:15 and 21:17 course was changed so own ship crosses the target’s stern at 2.0 miles. Which course is this?', type: 'solveCourse', target: 'A', pivot: '21:16', turn: ['21:15', '21:17'], desiredCPA: 2.0, side: 'auto', crossAstern: true },
       ],
       answers: {
         a: { CPA: 0.8, TCPA: '21:40', CRS: 336, SPD: 10.6 },
@@ -112,7 +112,7 @@
       ],
       questions: [
         { id: 'a', text: 'Full report A and B at 15:12 hrs', type: 'fullreport', target: 'both' },
-        { id: 'b', text: 'Between 15:14 and 15:16 course was changed so CPA to A would become 3.0 NM. What is the new course?', type: 'solveCourse', target: 'A', pivot: '15:15', desiredCPA: 3.0, side: 'stbd' },
+        { id: 'b', text: 'Between 15:14 and 15:16 course was changed so CPA to A would become 3.0 NM. What is the new course?', type: 'solveCourse', target: 'A', pivot: '15:15', turn: ['15:14', '15:16'], desiredCPA: 3.0, side: 'stbd' },
         { id: 'c', text: 'What is the new TCPA of A?', type: 'maneuverFollowup', target: 'A', usesCourseFrom: 'b' },
         { id: 'd', text: 'What is the new CPA and TCPA of B?', type: 'maneuverFollowup', target: 'B', usesCourseFrom: 'b' },
         {
