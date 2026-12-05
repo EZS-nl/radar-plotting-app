@@ -6,7 +6,7 @@
   const I = window.I18n;
   const t = (k, p) => I.t(k, p);
   // Shown in the footer; keep in step with CACHE in sw.js.
-  const APP_VERSION = 'v2026.2.4';
+  const APP_VERSION = 'v2026.2.5';
   I.init();
 
   // Static markup (data-i18n) plus the version number, which sits inside
