@@ -4,7 +4,7 @@
   const PM = window.PlotMath;
   const PS = window.PlotSteps;
   // Shown in the footer; keep in step with CACHE in sw.js.
-  const APP_VERSION = 'v2026.2.3';
+  const APP_VERSION = 'v2026.2.4';
   const verEl = document.getElementById('app-version');
   if (verEl) verEl.textContent = APP_VERSION;
 
