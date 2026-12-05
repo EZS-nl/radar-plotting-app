@@ -3,7 +3,7 @@
    the cache is refreshed as a side effect. Offline, the cached copy is
    served. Bump CACHE (and APP_VERSION in app.js) with every release so
    old caches are removed on activation. */
-const CACHE = 'rnol-plot-v2026.2.4';
+const CACHE = 'rnol-plot-v2026.2.5';
 const ASSETS = [
   './',
   './index.html',
