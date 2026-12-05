@@ -16,7 +16,7 @@ I18n.add('nl', {
   'tab.exercises': `Oefeningen`,
   'tab.lab': `Manoeuvrelab`,
   'tab.rand': `Willekeurig oefenen`,
-  'footer': `EZS RNOL Plotting Trainer · versie <span id="app-version"></span> · werkt offline na het laden · <a href="RNOL-Errata.nl.md">afwijkingen in het antwoordmodel</a>`,
+  'footer': `EZS RNOL Plotting Trainer · versie <span id="app-version"></span> · werkt offline na het laden · <a href="RNOL-Errata.md">afwijkingen in het antwoordmodel</a>`,
 
   /* ---- shared buttons, labels, tables ---- */
   'btn.first': `⏮ Eerste`,
@@ -254,11 +254,11 @@ I18n.add('nl', {
   /* ---- worksheet questions and answer notes ---- */
   'ex.1.a.text': `Volledig rapport om 06:24 uur`,
   'ex.1.b.text': `De gewenste CPA is 2 NM. Het kost ons 6 minuten om te berekenen en van koers te veranderen. Wat is de gewenste nieuwe koers op tijdstip P?`,
-  'ex.1.b.note': `Erratum: het antwoordmodel geeft 105°, maar laat de 6 minuten weg (het is de koers met P op de laatste plot, 06:24). Met P om 06:30 is de koers 111°. Zie RNOL-Errata.nl.md.`,
+  'ex.1.b.note': `Erratum: het antwoordmodel geeft 105°, maar laat de 6 minuten weg (het is de koers met P op de laatste plot, 06:24). Met P om 06:30 is de koers 111°. Zie RNOL-Errata.md.`,
   'ex.2.a.text': `Volledig rapport om 16:41 uur`,
   'ex.2.b.text': `Om 16:43 werd een koerswijziging van 50° naar stuurboord ingezet, zodat eigen schip om 16:45 koers 296 voer. Wat worden de nieuwe CPA en TCPA?`,
   'ex.2.c.text': `1 minuut voordat schip A dwars wordt gezien (peiling loodrecht op eigen koers), wordt eigen schip teruggebracht op de oorspronkelijke koers van 246°; deze koerswijziging duurt ook 2 minuten. Wat worden de nieuwe CPA en TCPA?`,
-  'ex.2.b.note': `De berekende CPA (nieuwe lijn door P om 16:44) is ≈ 5,8 NM; de cursusdia’s geven 4,9 NM en het antwoordmodel 5,1 NM. Alle drie komen op TCPA 17:10, maar de CPA verschilt meer dan normaal plotafronden verklaart, dus beschouw hem als nauwkeurig tot ongeveer ±0,7 NM. Hier getoond: de waarde van het antwoordmodel. Zie RNOL-Errata.nl.md.`,
+  'ex.2.b.note': `De berekende CPA (nieuwe lijn door P om 16:44) is ≈ 5,8 NM; de cursusdia’s geven 4,9 NM en het antwoordmodel 5,1 NM. Alle drie komen op TCPA 17:10, maar de CPA verschilt meer dan normaal plotafronden verklaart, dus beschouw hem als nauwkeurig tot ongeveer ±0,7 NM. Hier getoond: de waarde van het antwoordmodel. Zie RNOL-Errata.md.`,
   'ex.3.a.text': `Volledig rapport om 18:12 uur`,
   'ex.3.b.text': `Om 18:14 werd de snelheid verlaagd naar 10 kn, op de log om 18:18. Wat worden de nieuwe CPA en TCPA?`,
   'ex.4.a.text': `Volledig rapport om 21:12 uur`,
@@ -275,5 +275,5 @@ I18n.add('nl', {
   'ex.6.b.text': `Welke snelheidsverandering om 14:12 is nodig voor een CPA van 3,0 NM tot A?`,
   'ex.6.c.text': `Wat worden CPA en TCPA tot A?`,
   'ex.6.d.text': `Wat worden CPA en TCPA tot B?`,
-  'ex.6.a.B.note': `Constante peiling EN constante afstand (230°/4,0 NM in alle drie de plots) — B vaart met je mee, dezelfde ware koers en snelheid als eigen schip, geen nadering. CPA = huidige afstand, geen TCPA. Erratum: het antwoordmodel geeft CPA 3,1, wat niet past bij deze gegevens met constante peiling en afstand. Zie RNOL-Errata.nl.md.`,
+  'ex.6.a.B.note': `Constante peiling EN constante afstand (230°/4,0 NM in alle drie de plots) — B vaart met je mee, dezelfde ware koers en snelheid als eigen schip, geen nadering. CPA = huidige afstand, geen TCPA. Erratum: het antwoordmodel geeft CPA 3,1, wat niet past bij deze gegevens met constante peiling en afstand. Zie RNOL-Errata.md.`,
 });

@@ -18,8 +18,6 @@ const ASSETS = [
   './lang/de.js',
   './manifest.json',
   './RNOL-Errata.md',
-  './RNOL-Errata.nl.md',
-  './RNOL-Errata.de.md',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',

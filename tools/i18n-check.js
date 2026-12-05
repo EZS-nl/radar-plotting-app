@@ -10,7 +10,6 @@
  *   extra    a key the language has and English doesn't
  *   args     {placeholders} that differ from English
  *   stale    English changed after the translation was last confirmed
- *            (also RNOL-Errata.md against RNOL-Errata.nl.md and .de.md)
  *
  * lang/sync.json holds, per language and key, a hash of the English text the
  * translation was confirmed against. Change English, update the translations,
@@ -32,9 +31,6 @@ function load(code) {
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'lang', code + '.js'), 'utf8'), sandbox, { filename: code + '.js' });
   return dicts[code];
 }
-const ERRATA = { file: 'RNOL-Errata.md', nl: 'RNOL-Errata.nl.md', de: 'RNOL-Errata.de.md' };
-const ERRATA_KEY = 'file:RNOL-Errata.md';
-const errataHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, ERRATA.file), 'utf8')).digest('hex').slice(0, 8);
 const hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 8);
 const holes = (s) => (s.match(/\{\w+\}/g) || []).sort().join(' ');
 
@@ -49,7 +45,6 @@ if (argv[0] === '--accept') {
   for (const l of which) {
     sync[l] = {};
     for (const k of Object.keys(en)) sync[l][k] = hash(en[k]);
-    sync[l][ERRATA_KEY] = errataHash();
   }
   const sorted = Object.fromEntries(Object.keys(sync).sort().map(l => [l, Object.fromEntries(Object.keys(sync[l]).sort().map(k => [k, sync[l][k]]))]));
   fs.writeFileSync(SYNC, JSON.stringify(sorted, null, 1) + '\n');
@@ -67,8 +62,6 @@ for (const l of LANGS) {
     else if (lock[k] !== hash(en[k])) out.push(`  stale    ${k}: English changed since this was confirmed`);
   }
   for (const k of Object.keys(d)) if (en[k] == null) out.push(`  extra    ${k}`);
-  if (!fs.existsSync(path.join(ROOT, ERRATA[l]))) out.push(`  missing  ${ERRATA[l]}`);
-  else if (lock[ERRATA_KEY] !== errataHash()) out.push(`  stale    ${ERRATA[l]}: ${ERRATA.file} changed since this was confirmed`);
   if (out.length) { problems += out.length; console.log(`${l}: ${out.length} to do\n${out.join('\n')}`); }
   else console.log(`${l}: in step with English (${Object.keys(en).length} keys)`);
 }
