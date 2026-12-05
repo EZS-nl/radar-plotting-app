@@ -14,7 +14,7 @@ I18n.add('de', {
   'tab.exercises': `Übungen`,
   'tab.lab': `Manöverlabor`,
   'tab.rand': `Zufallsübung`,
-  'footer': `EZS RNOL Plotting Trainer · Version <span id="app-version"></span> · funktioniert nach dem Laden offline · <a href="RNOL-Errata.md">Abweichungen im Lösungsschlüssel</a>`,
+  'footer': `EZS RNOL Plotting Trainer · Version <span id="app-version"></span> · funktioniert nach dem Laden offline · <a href="RNOL-Errata.de.md">Abweichungen im Lösungsschlüssel</a>`,
 
   /* ---- shared buttons, labels, tables ---- */
   'btn.first': `⏮ Erster`,
@@ -252,11 +252,11 @@ I18n.add('de', {
   /* ---- worksheet questions and answer notes ---- */
   'ex.1.a.text': `Vollständiger Bericht um 06:24 Uhr`,
   'ex.1.b.text': `Der gewünschte CPA beträgt 2 NM. Wir brauchen 6 Minuten, um zu rechnen und den Kurs zu ändern. Wie lautet der gewünschte neue Kurs zum Zeitpunkt P?`,
-  'ex.1.b.note': `Erratum: der Lösungsschlüssel gibt 105°, lässt aber die 6 Minuten weg (es ist der Kurs mit P beim letzten Plot, 06:24). Mit P um 06:30 ist der Kurs 111°. Siehe RNOL-Errata.md.`,
+  'ex.1.b.note': `Erratum: der Lösungsschlüssel gibt 105°, lässt aber die 6 Minuten weg (es ist der Kurs mit P beim letzten Plot, 06:24). Mit P um 06:30 ist der Kurs 111°. Siehe RNOL-Errata.de.md.`,
   'ex.2.a.text': `Vollständiger Bericht um 16:41 Uhr`,
   'ex.2.b.text': `Um 16:43 wurde eine Kursänderung von 50° nach Steuerbord eingeleitet, sodass das eigene Schiff um 16:45 Kurs 296 lief. Wie lauten der neue CPA und TCPA?`,
   'ex.2.c.text': `1 Minute bevor Schiff A querab gesehen wird (Peilung senkrecht zum eigenen Kurs), wird das eigene Schiff auf den ursprünglichen Kurs 246° zurückgebracht; diese Kursänderung dauert ebenfalls 2 Minuten. Wie lauten der neue CPA und TCPA?`,
-  'ex.2.b.note': `Der berechnete CPA (neue Linie durch P um 16:44) beträgt ≈ 5,8 NM; die Kursfolien geben 4,9 NM und der Lösungsschlüssel 5,1 NM. Alle drei ergeben TCPA 17:10, aber der CPA weicht mehr ab, als normales Rundungsrauschen beim Handplotten erklärt; betrachte ihn also als auf etwa ±0,7 NM genau. Hier gezeigt: der Wert des Lösungsschlüssels. Siehe RNOL-Errata.md.`,
+  'ex.2.b.note': `Der berechnete CPA (neue Linie durch P um 16:44) beträgt ≈ 5,8 NM; die Kursfolien geben 4,9 NM und der Lösungsschlüssel 5,1 NM. Alle drei ergeben TCPA 17:10, aber der CPA weicht mehr ab, als normales Rundungsrauschen beim Handplotten erklärt; betrachte ihn also als auf etwa ±0,7 NM genau. Hier gezeigt: der Wert des Lösungsschlüssels. Siehe RNOL-Errata.de.md.`,
   'ex.3.a.text': `Vollständiger Bericht um 18:12 Uhr`,
   'ex.3.b.text': `Um 18:14 wurde die Fahrt auf 10 kn verringert, laut Log um 18:18. Wie lauten der neue CPA und TCPA?`,
   'ex.4.a.text': `Vollständiger Bericht um 21:12 Uhr`,
@@ -273,5 +273,5 @@ I18n.add('de', {
   'ex.6.b.text': `Welche Fahrtänderung um 14:12 ist nötig, um einen CPA von 3,0 NM zu A zu erhalten?`,
   'ex.6.c.text': `Wie werden CPA und TCPA zu A?`,
   'ex.6.d.text': `Wie werden CPA und TCPA zu B?`,
-  'ex.6.a.B.note': `Konstante Peilung UND konstante Entfernung (230°/4,0 NM in allen drei Plots) — B läuft mit dir mit, gleicher rechtweisender Kurs und gleiche Fahrt wie das eigene Schiff, keine Annäherung. CPA = aktuelle Entfernung, kein TCPA. Erratum: der Lösungsschlüssel gibt CPA 3,1, was nicht zu diesen Daten mit konstanter Peilung und Entfernung passt. Siehe RNOL-Errata.md.`,
+  'ex.6.a.B.note': `Konstante Peilung UND konstante Entfernung (230°/4,0 NM in allen drei Plots) — B läuft mit dir mit, gleicher rechtweisender Kurs und gleiche Fahrt wie das eigene Schiff, keine Annäherung. CPA = aktuelle Entfernung, kein TCPA. Erratum: der Lösungsschlüssel gibt CPA 3,1, was nicht zu diesen Daten mit konstanter Peilung und Entfernung passt. Siehe RNOL-Errata.de.md.`,
 });
