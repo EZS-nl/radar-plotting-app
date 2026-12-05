@@ -3,10 +3,34 @@
   'use strict';
   const PM = window.PlotMath;
   const PS = window.PlotSteps;
+  const I = window.I18n;
+  const t = (k, p) => I.t(k, p);
   // Shown in the footer; keep in step with CACHE in sw.js.
   const APP_VERSION = 'v2026.2.4';
-  const verEl = document.getElementById('app-version');
-  if (verEl) verEl.textContent = APP_VERSION;
+  I.init();
+
+  // Static markup (data-i18n) plus the version number, which sits inside
+  // the translated footer.
+  function applyStatic() {
+    I.apply(document);
+    const verEl = document.getElementById('app-version');
+    if (verEl) verEl.textContent = APP_VERSION;
+    const sel = document.getElementById('lang-select');
+    if (sel) sel.value = I.lang;
+  }
+  applyStatic();
+
+  // Each tab registers a function that rebuilds its texts and steps, so a
+  // language switch re-renders what is on screen (keeping the step).
+  const rebuilders = [];
+  function keepStep(board, fn) {
+    const i = board.idx;
+    fn();
+    if (i > 0) board.setSteps(board.steps, i);
+  }
+  I.onChange(() => { applyStatic(); rebuilders.forEach(fn => fn()); });
+  const langSel = document.getElementById('lang-select');
+  if (langSel) langSel.addEventListener('change', () => I.setLang(langSel.value));
 
   // ---------- tab switching ----------
   document.querySelectorAll('nav.tabs button').forEach(btn => {
@@ -37,7 +61,7 @@
 
   function fmt1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
   function fmt0(n) { return String(Math.round(n) % 360).padStart(3, '0'); }
-  function hm(t) { return t == null ? 'n/a' : PM.minToHm(t); }
+  function hm(tm) { return tm == null ? t('na') : PM.minToHm(tm); }
 
   // Shift a set of steps' draw() calls so steps that check "which step is
   // on screen" (step 7 holding TCPA back until step 8) count from their
@@ -50,14 +74,14 @@
   function resultPills(r, prefix) {
     prefix = prefix || '';
     const pills = [];
-    if (r.course != null) pills.push(['New course', fmt0(r.course) + '°']);
-    if (r.speed != null) pills.push(['New speed', fmt1(r.speed) + ' kn']);
+    if (r.course != null) pills.push([t('pill.newCourse'), fmt0(r.course) + '°']);
+    if (r.speed != null) pills.push([t('pill.newSpeed'), fmt1(r.speed) + ' kn']);
     if (r.CPA != null) pills.push([prefix + 'CPA', fmt1(r.CPA) + ' NM']);
-    if (r.CPA != null) pills.push([prefix + 'TCPA', r.tcpaNA ? 'n/a' : hm(r.TCPA)]);
+    if (r.CPA != null) pills.push([prefix + 'TCPA', r.tcpaNA ? t('na') : hm(r.TCPA)]);
     if (r.CRS != null) pills.push(['CRS', fmt0(r.CRS) + '°']);
     if (r.SPD != null) pills.push(['SPD', fmt1(r.SPD) + ' kn']);
     let html = '<div class="answer-box">' + pills.map(([k, v]) => `<div class="pill"><span class="muted">${k}</span><b>${v}</b></div>`).join('') + '</div>';
-    if (r.cpaPassed) html += '<div class="note">⚠ The CPA is already behind you: the echo is opening, so this CPA/TCPA is history, not a warning.</div>';
+    if (r.cpaPassed) html += '<div class="note">⚠ ' + t('pill.cpaPassed') + '</div>';
     return html;
   }
 
@@ -65,7 +89,7 @@
   // LEARN TAB — fixed worked example from the course slides
   // ====================================================================
   const learnBoard = wireBoard('learn');
-  (function initLearn() {
+  function buildLearn() {
     // Same worked example as the cheat sheet: PPT7 slide 46, "Exercise
     // for now" — own 140°/8 kn, 10:20 180°/6 NM, 10:32 185°/4 NM.
     const own = { crs: 140, spd: 8 };
@@ -76,50 +100,65 @@
     learnBoard.setOwnCourse(own.crs);
     learnBoard.setSteps(steps);
 
-    document.getElementById('learn-summary').innerHTML =
-      `Own heading <b>${fmt0(own.crs)}°</b>, speed <b>${own.spd} kn</b> &nbsp;|&nbsp; ` +
-      `${hm(p1.t)} — ${fmt0(p1.brg)}°/${fmt1(p1.rng)} NM &nbsp;→&nbsp; ${hm(p2.t)} — ${fmt0(p2.brg)}°/${fmt1(p2.rng)} NM`;
-  })();
+    document.getElementById('learn-summary').innerHTML = t('learn.summary', {
+      crs: fmt0(own.crs), spd: own.spd,
+      t1: hm(p1.t), b1: fmt0(p1.brg), r1: fmt1(p1.rng),
+      t2: hm(p2.t), b2: fmt0(p2.brg), r2: fmt1(p2.rng),
+    });
+  }
+  buildLearn();
+  rebuilders.push(() => keepStep(learnBoard, buildLearn));
 
   // ====================================================================
   // EXERCISES TAB
   // ====================================================================
   const EX = window.RNOL_EXERCISES;
   const exSelect = document.getElementById('ex-select');
-  EX.forEach((ex, i) => {
-    const opt = document.createElement('option');
-    opt.value = i; opt.textContent = ex.title;
-    exSelect.appendChild(opt);
-  });
+  function fillExSelect() {
+    const cur = exSelect.value;
+    exSelect.innerHTML = '';
+    EX.forEach((ex, i) => {
+      const opt = document.createElement('option');
+      opt.value = i; opt.textContent = t('ex.title', { n: ex.id });
+      exSelect.appendChild(opt);
+    });
+    if (cur !== '') exSelect.value = cur;
+  }
+  fillExSelect();
 
   const exBoard = wireBoard('ex');
   let exState = {}; // per-exercise computed chain state, built as questions are answered in order
+  let exPlotted = null;           // the question last shown on the board
+  const exRevealed = new Set();   // questions whose answers are showing
 
-  function timeStr(t) { return typeof t === 'string' ? t : PM.minToHm(t); }
-  function parseT(t) { return typeof t === 'string' ? PM.parseHm(t) : t; }
+  function timeStr(tm) { return typeof tm === 'string' ? tm : PM.minToHm(tm); }
+  function parseT(tm) { return typeof tm === 'string' ? PM.parseHm(tm) : tm; }
+  const qKey = (ex, q, part) => `ex.${ex.id}.${q.id}.${part}`;
 
   function renderExercise(idx) {
     const ex = EX[idx];
     exState = { report: {} };
+    exRevealed.clear();
+    exPlotted = null;
     const host = document.getElementById('ex-body');
     host.innerHTML = '';
 
     const head = document.createElement('div');
     head.className = 'card';
-    head.innerHTML = `<h3>${ex.title} — own ship</h3>
+    head.innerHTML = `<h3>${t('ex.ownShip', { title: t('ex.title', { n: ex.id }) })}</h3>
       <div class="row">
-        <div class="field"><label>Course</label><div>${fmt0(ex.own.crs)}°</div></div>
-        <div class="field"><label>Speed</label><div>${ex.own.spd} kn</div></div>
+        <div class="field"><label>${t('lbl.course')}</label><div>${fmt0(ex.own.crs)}°</div></div>
+        <div class="field"><label>${t('lbl.speed')}</label><div>${ex.own.spd} kn</div></div>
       </div>`;
     host.appendChild(head);
 
     ex.targets.forEach(tg => {
-      const t = document.createElement('div');
-      t.className = 'card';
+      const card = document.createElement('div');
+      card.className = 'card';
       let rows = tg.plots.map(p => `<tr><td>${p.t}</td><td>${fmt0(p.brg)}</td><td>${fmt1(p.rng)}</td></tr>`).join('');
-      t.innerHTML = `<h3>Target ${tg.name}</h3>
-        <table class="plots"><tr><th>Time</th><th>Bearing</th><th>Range (NM)</th></tr>${rows}</table>`;
-      host.appendChild(t);
+      card.innerHTML = `<h3>${t('ex.target', { name: tg.name })}</h3>
+        <table class="plots"><tr><th>${t('tbl.time')}</th><th>${t('tbl.bearing')}</th><th>${t('tbl.range')}</th></tr>${rows}</table>`;
+      host.appendChild(card);
       // precompute base full report per target (first & last plot)
       const first = tg.plots[0], last = tg.plots[tg.plots.length - 1];
       exState.report[tg.name] = PM.fullReport(ex.own,
@@ -138,10 +177,10 @@
       const block = document.createElement('div');
       block.className = 'card qa-block';
       const qid = `${idx}-${q.id}`;
-      block.innerHTML = `<div class="qtext"><span class="badge">${q.id}</span> ${q.text}</div>
+      block.innerHTML = `<div class="qtext"><span class="badge">${q.id}</span> ${t(qKey(ex, q, 'text'))}</div>
         <div class="row">
-          <button class="btn small" data-act="plot" data-q="${qid}">Show on board</button>
-          <button class="btn secondary small" data-act="reveal" data-q="${qid}">Reveal answer</button>
+          <button class="btn small" data-act="plot" data-q="${qid}">${t('btn.show')}</button>
+          <button class="btn secondary small" data-act="reveal" data-q="${qid}">${t('btn.reveal')}</button>
         </div>
         <div class="answer-host" id="ans-${qid}"></div>`;
       host.appendChild(block);
@@ -168,9 +207,9 @@
 
     if (q.type === 'fullreport') {
       if (q.target === 'both') {
-        const names = ex.targets.map(t => t.name);
+        const names = ex.targets.map(tg => tg.name);
         const combos = names.map(n => {
-          const tg = ex.targets.find(t => t.name === n);
+          const tg = ex.targets.find(x => x.name === n);
           const first = tg.plots[0], last = tg.plots[tg.plots.length - 1];
           return PS.buildFullReportSteps(ex.own,
             { t: parseT(first.t), brg: first.brg, rng: first.rng },
@@ -178,7 +217,7 @@
         });
         return { multi: combos };
       }
-      const tg = ex.targets.find(t => t.name === q.target);
+      const tg = ex.targets.find(x => x.name === q.target);
       const first = tg.plots[0], last = tg.plots[tg.plots.length - 1];
       const built = PS.buildFullReportSteps(ex.own,
         { t: parseT(first.t), brg: first.brg, rng: first.rng },
@@ -222,9 +261,9 @@
         const n = solved.steps.length; // ..., New approach line, CPA′/TCPA′, Result
         if (solved.result.course != null) {
           const before = solved.steps.slice(0, n - 2);
-          const what = pivotQ.type === 'solveCourse' ? `course ${fmt0(solved.result.course)}°` : `speed ${fmt1(solved.result.speed)} kn`;
+          const what = pivotQ.type === 'solveCourse' ? t('fu.what.course', { crs: fmt0(solved.result.course) }) : t('fu.what.speed', { spd: fmt1(solved.result.speed) });
           const steps = [
-            { caption: `<b>From (${pivotQ.id})</b> — the plot of (${pivotQ.id}) is still on the board: ${q.target}'s new approach line is the tangent <b>P→T</b>, with own ship on the new ${what}.`,
+            { caption: t('fu.from', { id: pivotQ.id, target: q.target, what }),
               draw(api) { before.forEach((st, i) => st.draw(api, i)); } },
             solved.steps[n - 2], solved.steps[n - 1],
           ];
@@ -255,21 +294,24 @@
       const backToOriginal = q.revertCrs === rep.ownCrs && q.revertSpd === rep.ownSpd;
       const leg2 = chain.leg2;
       const steps = [
-        { caption: `<b>Leg 1</b> — existing plot; course change to ${fmt0(prevQ.newCrs)}° with P at ${timeStr(prevQ.pivot)} (as in the previous question). The new approach line runs through P.`,
+        { caption: t('ab.leg1', { crs: fmt0(prevQ.newCrs), pivot: timeStr(prevQ.pivot) }),
           draw(api) { PS.existingFrame(api, rep, q.target, chain.pos1, pivot1); api.rayThrough(chain.pos1, chain.R1, api.colors.newLine, 2, [9, 5], 'single'); } },
-        { caption: `<b>Abeam</b> — draw the beam line of the new heading through the centre: ${beamLine}. ${q.target} is to ${toPort ? 'port' : 'starboard'}, so it comes abeam where the new approach line crosses <b>${fmt0(abeamBrg)}°</b>: ${PS.nm(PM.norm(abeamPos))} out, ${PS.nm2(PM.norm(PM.sub(abeamPos, chain.pos1)))} past P. ` +
-            PS.stepOff('X′→Y', run1, dt, 'P', 'that point', PM.norm(PM.sub(abeamPos, chain.pos1)), chain.tAbeam - pivot1, pivot1) +
-            ` → <b>abeam ${hm(chain.tAbeam)}</b>. This is not the same moment as CPA′ (${hm(chain.leg1.TCPA)}), which is a common mix-up.`,
-          draw(api) { api.line({ x: 0, y: 0 }, abeamPos, api.colors.grid, 1, [2, 3]); api.fix(abeamPos, 'abeam', null, hm(chain.tAbeam), api.colors.circle, { dirX: -1, dirY: 1, horizLen: 24 }); } },
-        { caption: `<b>P2</b> — the turn back to ${fmt0(q.revertCrs)}° starts at ${hm(turnStart)}, ${lead} min before abeam, and takes ${q.turnMin} min, so its average instant is <b>${hm(chain.pivot2TAbs)}</b>` +
-            (p2IsAbeam ? `, the abeam moment itself: <b>P2 is the abeam point</b>.` : ` → mark <b>P2</b> on the new approach line.`) +
+        { caption: t('ab.abeam', {
+            beam: beamLine, target: q.target, side: t(toPort ? 'side.port' : 'side.stbd'), brg: fmt0(abeamBrg),
+            out: PS.nm(PM.norm(abeamPos)), past: PS.nm2(PM.norm(PM.sub(abeamPos, chain.pos1))),
+            stepoff: PS.stepOff('X′→Y', run1, dt, 'P', t('to.point'), PM.norm(PM.sub(abeamPos, chain.pos1)), chain.tAbeam - pivot1, pivot1),
+            time: hm(chain.tAbeam), cpaTime: hm(chain.leg1.TCPA),
+          }),
+          draw(api) { api.line({ x: 0, y: 0 }, abeamPos, api.colors.grid, 1, [2, 3]); api.fix(abeamPos, t('lbl.abeam'), null, hm(chain.tAbeam), api.colors.circle, { dirX: -1, dirY: 1, horizLen: 24 }); } },
+        { caption: t(p2IsAbeam ? 'ab.p2.abeam' : 'ab.p2.mark', { crs: fmt0(q.revertCrs), start: hm(turnStart), lead, turn: q.turnMin, p2: hm(chain.pivot2TAbs) }) + ' ' +
             (backToOriginal
-              ? ` Back on ${fmt0(q.revertCrs)}°/${q.revertSpd} kn with ${q.target} unchanged, the relative motion is the <b>original X→Y</b> again, so draw a line through P2 parallel to X→Y.`
-              : ` Find the relative motion for ${fmt0(q.revertCrs)}°/${q.revertSpd} kn from Z as before, and draw it through P2.`),
+              ? t('ab.p2.back', { crs: fmt0(q.revertCrs), spd: q.revertSpd, target: q.target })
+              : t('ab.p2.other', { crs: fmt0(q.revertCrs), spd: q.revertSpd })),
           draw(api) { api.fix(chain.pos2, 'P2', null, hm(chain.pivot2TAbs), api.colors.circle, { dirX: 1, dirY: -1 }); api.rayThrough(chain.pos2, chain.R2, api.colors.newCpa, 2.2, [9, 5], 'single'); } },
-        { caption: `<b>Result</b> — drop a perpendicular from the centre to that line → <b>CPA″ = ${fmt1(chain.CPA)} NM</b>. For TCPA″, ` +
-            PS.stepOff(backToOriginal ? 'X→Y' : 'the new relative run', run2, dt, 'P2', 'the foot', PM.norm(PM.sub(leg2.foot, chain.pos2)), chain.TCPA - chain.pivot2TAbs, chain.pivot2TAbs).replace(/^S/, 's') +
-            ` → <b>TCPA″ = ${hm(chain.TCPA)}</b>.`,
+        { caption: t('ab.result', {
+            cpa: fmt1(chain.CPA), tcpa: hm(chain.TCPA),
+            stepoff: PS.stepOff(backToOriginal ? 'X→Y' : t('run.new'), run2, dt, 'P2', t('to.footShort'), PM.norm(PM.sub(leg2.foot, chain.pos2)), chain.TCPA - chain.pivot2TAbs, chain.pivot2TAbs, true),
+          }),
           draw(api) { api.line({ x: 0, y: 0 }, chain.leg2.foot, api.colors.newCpa, 2); api.fix(chain.leg2.foot, 'CPA″ ' + fmt1(chain.CPA) + ' NM', null, hm(chain.TCPA), api.colors.newCpa, { horizLen: 22 }); } },
       ];
       return { steps, points: [rep.X, rep.Y, rep.Z, chain.pos1, chain.pos2, abeamPos, chain.leg2.foot], result: { CPA: chain.CPA, TCPA: chain.TCPA, cpaPassed: chain.leg2.cpaPassed } };
@@ -300,8 +342,8 @@
         exState.freshReport = rep2;
         let steps = built.steps.slice();
         if (official != null && computed && Math.abs(PM.deltaCourse(official, computed.course)) >= 0.5) {
-          steps[0] = Object.assign({}, steps[0], { caption: steps[0].caption +
-            ` Own ship is now on <b>${fmt0(official)}°</b>: the answer key's course for (${fromId}); the plot in (${fromId}) gives ≈ ${fmt0(computed.course)}°.` });
+          steps[0] = Object.assign({}, steps[0], { caption: steps[0].caption + ' ' +
+            t('fp.ownNote', { key: fmt0(official), id: fromId, crs: fmt0(computed.course) }) });
         }
         // The question asks which manoeuvre the target made: compare its
         // course and speed with the first report.
@@ -309,9 +351,10 @@
         if (old) {
           const dC = PM.deltaCourse(old.CRS, rep2.CRS);
           const ratio = rep2.SPD / old.SPD;
-          const courseTxt = Math.abs(dC) < 10 ? 'kept roughly its course' : `turned about ${Math.round(Math.abs(dC))}° to ${dC > 0 ? 'starboard' : 'port'}`;
-          const speedTxt = ratio < 0.8 ? `slowed down, to about ${Math.round(rep2.SPD)} kn` : ratio > 1.2 ? `speeded up, to about ${Math.round(rep2.SPD)} kn` : 'kept its speed';
-          steps.push({ caption: `<b>Compare</b> — before, ${q.target} was on ${fmt0(old.CRS)}° at ${fmt1(old.SPD)} kn. Now it is on ${fmt0(rep2.CRS)}° at ${fmt1(rep2.SPD)} kn. <b>${q.target} ${courseTxt} and ${speedTxt}.</b>`, draw() {} });
+          const courseTxt = Math.abs(dC) < 10 ? t('fp.course.keep') : t('fp.course.turn', { deg: Math.round(Math.abs(dC)), side: t(dC > 0 ? 'side.stbd' : 'side.port') });
+          const spd = Math.round(rep2.SPD);
+          const speedTxt = ratio < 0.8 ? t('fp.speed.slow', { spd }) : ratio > 1.2 ? t('fp.speed.fast', { spd }) : t('fp.speed.keep');
+          steps.push({ caption: t('fp.compare', { target: q.target, oc: fmt0(old.CRS), os: fmt1(old.SPD), nc: fmt0(rep2.CRS), ns: fmt1(rep2.SPD), course: courseTxt, speed: speedTxt }), draw() {} });
         }
         return Object.assign({}, built, { steps });
       }
@@ -320,7 +363,7 @@
       const s = built.steps;
       const shift = (st, by) => Object.assign({}, st, { draw: (api, shown) => st.draw(api, shown + by) });
       const steps = [
-        { caption: `<b>From (${q.usesPlotFrom})</b> — the plot of (${q.usesPlotFrom}) is still on the board: X, Y, Z and the new approach line of ${q.target}.`,
+        { caption: t('fp.from', { id: q.usesPlotFrom, target: q.target }),
           draw(api) { s.slice(0, 6).forEach((st, i) => st.draw(api, i)); } },
         shift(s[6], 5), shift(s[7], 5),
       ];
@@ -333,11 +376,12 @@
   function plotQuestion(ex, q, idx) {
     const built = computeQuestion(ex, q);
     if (!built) return;
+    exPlotted = q;
     if (built.multi) {
       // "both" targets: concatenate steps with a divider
       let allSteps = [];
       built.multi.forEach((b, i) => {
-        if (i > 0) allSteps.push({ caption: `<b>— now target ${ex.targets[i].name} —</b>`, draw() {} });
+        if (i > 0) allSteps.push({ caption: t('ex.nowTarget', { name: ex.targets[i].name }), draw() {} });
         allSteps = allSteps.concat(offsetSteps(b.steps, allSteps.length));
       });
       exBoard.setScenario(built.multi.flatMap(b => b.points));
@@ -355,29 +399,30 @@
     const built = computeQuestion(ex, q);
     const host = document.getElementById(`ans-${idx}-${q.id}`);
     const official = ex.answers[q.id];
+    exRevealed.add(q.id);
 
-    function pillRow(computed, official) {
+    // noteKey: dictionary key of the worksheet note for this answer, if any.
+    function pillRow(computed, official, noteKey) {
       const keys = ['CPA', 'TCPA', 'CRS', 'SPD', 'course', 'speed'];
       let html = '<div class="answer-box">';
       keys.forEach(k => {
         const cv = computed ? computed[k] : undefined;
         if (cv == null && !(k === 'TCPA' && computed && computed.tcpaNA)) return;
-        const label = k === 'course' ? 'Course' : k === 'speed' ? 'Speed' : k;
-        const val = (k === 'TCPA') ? (computed.tcpaNA ? 'n/a' : hm(cv)) : (typeof cv === 'number' ? (k === 'CRS' || k === 'course' ? fmt0(cv) + '°' : fmt1(cv) + (k === 'SPD' || k === 'speed' ? ' kn' : ' NM')) : cv);
-        html += `<div class="pill"><span class="muted">computed ${label}</span><b>${val}</b></div>`;
+        const label = k === 'course' ? t('lbl.course') : k === 'speed' ? t('lbl.speed') : k;
+        const val = (k === 'TCPA') ? (computed.tcpaNA ? t('na') : hm(cv)) : (typeof cv === 'number' ? (k === 'CRS' || k === 'course' ? fmt0(cv) + '°' : fmt1(cv) + (k === 'SPD' || k === 'speed' ? ' kn' : ' NM')) : cv);
+        html += `<div class="pill"><span class="muted">${t('pill.computed', { label })}</span><b>${val}</b></div>`;
       });
       html += '</div>';
-      if (computed && computed.cpaPassed) html += '<div class="note">⚠ The computed CPA is already behind you: the echo is opening.</div>';
+      if (computed && computed.cpaPassed) html += '<div class="note">⚠ ' + t('pill.computedPassed') + '</div>';
       if (computed && computed.noSolution) html += `<div class="note">⚠ ${computed.noSolution}</div>`;
       if (official) {
         html += '<div class="answer-box">';
         Object.keys(official).forEach(k => {
-          if (k === 'note') return;
-          const val = typeof official[k] === 'number' ? (k === 'CRS' ? fmt0(official[k]) + '°' : fmt1(official[k]) + (k === 'SPD' ? ' kn' : (k === 'TCPA' ? '' : ' NM'))) : official[k];
-          html += `<div class="pill official"><span class="muted">answer ${k}</span><b>${val}</b></div>`;
+          const val = typeof official[k] === 'number' ? (k === 'CRS' ? fmt0(official[k]) + '°' : fmt1(official[k]) + (k === 'SPD' ? ' kn' : (k === 'TCPA' ? '' : ' NM'))) : (official[k] === 'n/a' ? t('na') : official[k]);
+          html += `<div class="pill official"><span class="muted">${t('pill.answer', { label: k })}</span><b>${val}</b></div>`;
         });
         html += '</div>';
-        if (official.note) html += `<div class="note">⚠ ${official.note}</div>`;
+        if (noteKey && I.has(noteKey)) html += `<div class="note">⚠ ${t(noteKey)}</div>`;
       }
       return html;
     }
@@ -388,27 +433,37 @@
         host.innerHTML = built.multi.map((b, i) => {
           const name = ex.targets[i].name;
           const off = official && official[name] ? official[name] : null;
-          return `<div class="muted" style="margin-top:6px;font-weight:700;">Target ${name}</div>` + pillRow(b.report, off);
+          return `<div class="muted" style="margin-top:6px;font-weight:700;">${t('ex.target', { name })}</div>` + pillRow(b.report, off, `ex.${ex.id}.${q.id}.${name}.note`);
         }).join('');
         return;
       }
       computed = built.result || (built.report ? built.report : null);
     }
-    host.innerHTML = pillRow(computed, official);
+    host.innerHTML = pillRow(computed, official, qKey(ex, q, 'note'));
   }
 
   exSelect.addEventListener('change', () => renderExercise(Number(exSelect.value)));
   renderExercise(0);
+  rebuilders.push(() => {
+    const step = exBoard.idx, q = exPlotted, revealed = [...exRevealed];
+    fillExSelect();
+    const idx = Number(exSelect.value), ex = EX[idx];
+    renderExercise(idx);
+    revealed.forEach(id => revealAnswer(ex, ex.questions.find(qq => qq.id === id), idx));
+    if (q) plotQuestion(ex, q, idx);
+    if (step > 0) exBoard.setSteps(exBoard.steps, step);
+  });
 
   // ====================================================================
   // MANEUVER LAB TAB — free-form entry
   // ====================================================================
   const labBoard = wireBoard('lab');
   let labReport = null, labFullSteps = null;
+  let labInputs = null, labManeuver = null; // what was computed, to rebuild it in another language
 
   // Times may cross midnight (23:54 → 00:06): a later time that looks
   // more than 12 h earlier is taken as the next day.
-  function afterRef(t, ref) { return (t != null && ref != null && ref - t > 720) ? t + 1440 : t; }
+  function afterRef(tm, ref) { return (tm != null && ref != null && ref - tm > 720) ? tm + 1440 : tm; }
 
   function numIn(id) {
     const el = document.getElementById(id);
@@ -428,14 +483,7 @@
     };
   }
 
-  document.getElementById('lab-compute').addEventListener('click', () => {
-    const { own, p1, p2 } = readLabInputs();
-    const missing = [own.crs, own.spd, p1.brg, p1.rng, p2.brg, p2.rng].some(v => v == null);
-    if (missing) { alert('Fill in every field: own course and speed, and bearing and range for both plots.'); return; }
-    if (p1.t == null || p2.t == null || p2.t <= p1.t) {
-      alert('Check the times — second plot must be later than the first (format HH:MM).');
-      return;
-    }
+  function runLab(own, p1, p2) {
     const built = PS.buildFullReportSteps(own, p1, p2);
     labReport = built.report;
     labFullSteps = built.steps;
@@ -445,6 +493,31 @@
     document.getElementById('lab-maneuver-section').style.display = 'block';
     document.getElementById('lab-maneuver-result').innerHTML = '';
     document.getElementById('lab-result').innerHTML = resultPills(labReport);
+  }
+
+  function runManeuver(pivot, opts) {
+    const built = PS.buildManeuverSteps(labReport, pivot, opts);
+    const all = (labFullSteps || []).concat(offsetSteps(built.steps, 0));
+    labBoard.setScenario(built.points);
+    // open on the manoeuvre's first step, not back at step 1
+    labBoard.setSteps(all, (labFullSteps || []).length);
+    const r = built.result;
+    document.getElementById('lab-maneuver-result').innerHTML = r.course != null
+      ? resultPills(Object.assign({}, r), '')
+      : `<div class="note">⚠ ${r.noSolution || t('lab.noSolDefault')}</div>`;
+  }
+
+  document.getElementById('lab-compute').addEventListener('click', () => {
+    const { own, p1, p2 } = readLabInputs();
+    const missing = [own.crs, own.spd, p1.brg, p1.rng, p2.brg, p2.rng].some(v => v == null);
+    if (missing) { alert(t('lab.alert.fill')); return; }
+    if (p1.t == null || p2.t == null || p2.t <= p1.t) {
+      alert(t('lab.alert.times'));
+      return;
+    }
+    labInputs = { own, p1, p2 };
+    labManeuver = null;
+    runLab(own, p1, p2);
   });
 
   document.getElementById('lab-maneuver-kind').addEventListener('change', (e) => {
@@ -457,57 +530,67 @@
     if (!labReport) return;
     const kind = document.getElementById('lab-maneuver-kind').value;
     const pivot = afterRef(PM.parseHm(document.getElementById('lab-pivot').value), labReport.t1);
-    if (pivot == null) { alert('Enter a pivot time (HH:MM).'); return; }
-    if (pivot < labReport.t2) { alert('The pivot P must be at or after the second plot (' + hm(labReport.t2) + ') — a manoeuvre can\'t start before you have plotted.'); return; }
+    if (pivot == null) { alert(t('lab.alert.pivot')); return; }
+    if (pivot < labReport.t2) { alert(t('lab.alert.pivotEarly', { t2: hm(labReport.t2) })); return; }
     let opts = { kind };
     if (kind === 'course') opts.newCrs = numIn('lab-new-crs');
     if (kind === 'speed') opts.newSpd = numIn('lab-new-spd');
     if (kind === 'solveCourse') { opts.desiredCPA = numIn('lab-desired-cpa-c'); opts.side = document.getElementById('lab-side').value; }
     if (kind === 'solveSpeed') opts.desiredCPA = numIn('lab-desired-cpa-s');
-    if ([opts.newCrs, opts.newSpd, opts.desiredCPA].some(v => v === null)) { alert('Fill in the manoeuvre value.'); return; }
+    if ([opts.newCrs, opts.newSpd, opts.desiredCPA].some(v => v === null)) { alert(t('lab.alert.value')); return; }
 
-    const built = PS.buildManeuverSteps(labReport, pivot, opts);
-    const all = (labFullSteps || []).concat(offsetSteps(built.steps, 0));
-    labBoard.setScenario(built.points);
-    // open on the manoeuvre's first step, not back at step 1
-    labBoard.setSteps(all, (labFullSteps || []).length);
-    const r = built.result;
-    document.getElementById('lab-maneuver-result').innerHTML = r.course != null
-      ? resultPills(Object.assign({}, r), '')
-      : `<div class="note">⚠ ${r.noSolution || 'No solution from this pivot point.'}</div>`;
+    labManeuver = { pivot, opts };
+    runManeuver(pivot, opts);
+  });
+
+  rebuilders.push(() => {
+    if (!labInputs) return;
+    const step = labBoard.idx;
+    runLab(labInputs.own, labInputs.p1, labInputs.p2);
+    if (labManeuver) runManeuver(labManeuver.pivot, labManeuver.opts);
+    if (step > 0) labBoard.setSteps(labBoard.steps, step);
   });
 
   // ====================================================================
   // RANDOM PRACTICE TAB
   // ====================================================================
   const randBoard = wireBoard('rand');
-  let randScenario = null;
+  let randScenario = null, randRevealed = false;
 
-  function newRandom() {
-    randScenario = PM.randomExercise();
+  function showScenario() {
     document.getElementById('rand-scenario').innerHTML = `
       <div class="row">
-        <div class="field"><label>Own course</label><div><b>${fmt0(randScenario.own.crs)}°</b></div></div>
-        <div class="field"><label>Own speed</label><div><b>${randScenario.own.spd} kn</b></div></div>
+        <div class="field"><label>${t('lbl.ownCourse')}</label><div><b>${fmt0(randScenario.own.crs)}°</b></div></div>
+        <div class="field"><label>${t('lbl.ownSpeed')}</label><div><b>${randScenario.own.spd} kn</b></div></div>
       </div>
       <table class="plots">
-        <tr><th>Time</th><th>Bearing</th><th>Range (NM)</th></tr>
+        <tr><th>${t('tbl.time')}</th><th>${t('tbl.bearing')}</th><th>${t('tbl.range')}</th></tr>
         <tr><td>${hm(randScenario.plot1.t)}</td><td>${fmt0(randScenario.plot1.brg)}</td><td>${fmt1(randScenario.plot1.rng)}</td></tr>
         <tr><td>${hm(randScenario.plot2.t)}</td><td>${fmt0(randScenario.plot2.brg)}</td><td>${fmt1(randScenario.plot2.rng)}</td></tr>
       </table>`;
+  }
+  function newRandom() {
+    randScenario = PM.randomExercise();
+    randRevealed = false;
+    showScenario();
     document.getElementById('rand-result').innerHTML = '';
     randBoard.setSteps([]);
   }
-  document.getElementById('rand-new').addEventListener('click', newRandom);
-  document.getElementById('rand-reveal').addEventListener('click', () => {
-    if (!randScenario) return;
+  function revealRandom() {
     const built = PS.buildFullReportSteps(randScenario.own, randScenario.plot1, randScenario.plot2);
+    randRevealed = true;
     randBoard.setScenario(built.points);
     randBoard.setOwnCourse(randScenario.own.crs);
     randBoard.setSteps(built.steps);
     document.getElementById('rand-result').innerHTML = resultPills(built.report);
-  });
+  }
+  document.getElementById('rand-new').addEventListener('click', newRandom);
+  document.getElementById('rand-reveal').addEventListener('click', () => { if (randScenario) revealRandom(); });
   newRandom();
+  rebuilders.push(() => {
+    showScenario();
+    if (randRevealed) keepStep(randBoard, revealRandom);
+  });
 
   // ---------- PWA install prompt (optional nicety) ----------
   let deferredInstall = null;

@@ -12,6 +12,7 @@
 (function (global) {
   'use strict';
   const PM = global.PlotMath;
+  const t = (k, p) => global.I18n.t(k, p);
 
   const COLORS = {
     grid: '#b9c3d6',
@@ -393,12 +394,12 @@
       }
       if (this.captionEl) {
         this.captionEl.innerHTML = (this.idx >= 0 && this.steps[this.idx]
-          ? this.steps[this.idx].caption : '<span class="muted">No steps loaded.</span>')
-          + (failed ? '<div class="note">⚠ Part of this drawing failed — please report it.</div>' : '');
+          ? this.steps[this.idx].caption : '<span class="muted">' + t('board.noSteps') + '</span>')
+          + (failed ? '<div class="note">⚠ ' + t('board.drawFailed') + '</div>' : '');
       }
       if (this.progressEl) {
         this.progressEl.textContent = this.steps.length
-          ? `Step ${this.idx + 1} / ${this.steps.length}` : '';
+          ? t('board.step', { i: this.idx + 1, n: this.steps.length }) : '';
       }
     }
   }
@@ -409,6 +410,8 @@
   // own heading from the centre only; X; reciprocal from X (line only);
   // mark Z at the measured distance; Y; X→Y; CPA; TCPA; Z→Y transferred
   // to the centre for the course, measured with dividers for the speed.
+  // All wording lives in lang/*.js (English leads); this code only picks
+  // the key for the case and fills in the numbers.
 
   function fmtHm(t) { return t == null ? 'n/a' : PM.minToHm(t); }
   function fmt1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
@@ -421,20 +424,20 @@
   // Bearings as given on the worksheet: 225.5° stays 225.5°.
   function fmtBrg(b) { return Math.abs(b - Math.round(b)) < 1e-9 ? fmt0(b) : String(Math.round(b * 10) / 10).padStart(5, '0'); }
   function fmtMin(m) { return String(Math.round(Math.abs(m))); }
-  const COMPASS8 = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-  function compass8(brg) { return COMPASS8[Math.round(PM.normDeg(brg) / 45) % 8]; }
+  const COMPASS8 = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
+  function compass8(brg) { return t('compass.' + COMPASS8[Math.round(PM.normDeg(brg) / 45) % 8]); }
   function fmtNum(n) { return String(Math.round(n * 10) / 10); }
-  function lcFirst(str) { return str.charAt(0).toLowerCase() + str.slice(1); }
   // 4 of 12 min → "a third"; anything without a plain name stays "5/12".
   function fraction(part, whole) {
-    const names = { '1/2': 'half', '1/3': 'a third', '2/3': 'two thirds', '1/4': 'a quarter', '3/4': 'three quarters', '1/6': 'a sixth', '5/6': 'five sixths' };
+    const named = ['1/2', '1/3', '2/3', '1/4', '3/4', '1/6', '5/6'];
     const p = Math.round(part), w = Math.round(whole);
     if (Math.abs(part - p) > 1e-6 || Math.abs(whole - w) > 1e-6) return `${fmtNum(part)}/${fmtNum(whole)}`;
     const g = (a, b) => b ? g(b, a % b) : a;
     const k = g(p, w), key = `${p / k}/${w / k}`;
-    return names[key] || key;
+    return named.includes(key) ? t('frac.' + key) : key;
   }
   const CPA_ZERO = 0.05; // below this the line runs through own ship: CPA 0.0 NM
+  const sideWord = (sd) => t(sd === 'stbd' ? 'side.stbd' : 'side.port');
 
   // "1.38 × 60/12" plus "=" when the rounded figures give the shown speed
   // exactly, "≈" when the second decimal still shows through.
@@ -447,10 +450,12 @@
   // foot (8.00 NM): 8.00 ÷ 3.00 × 12 ≈ 32 min after 16:41". runDist is the
   // relative run over dtMin, dist the distance stepped off, mins the
   // signed time from the reference point (negative: back, before it).
-  function stepOff(runName, runDist, dtMin, fromName, toName, dist, mins, tRef) {
-    const back = mins < 0;
-    return `Set dividers to <b>${runName}</b> (${nm2(runDist)} = ${dtMin} min) and step off ${back ? 'back ' : ''}from <b>${fromName}</b> to ${toName} (${nm2(dist)}): ` +
-      `${fmt2(dist)} ÷ ${fmt2(runDist)} × ${dtMin} ≈ ${fmtMin(mins)} min ${back ? 'before' : 'after'} ${fmtHm(tRef)}`;
+  // cont: the sentence continues one that is already running ("For TCPA′, set dividers …").
+  function stepOff(runName, runDist, dtMin, fromName, toName, dist, mins, tRef, cont) {
+    return t('stepoff.' + (mins < 0 ? 'back' : 'fwd') + (cont ? '.cont' : ''), {
+      run: runName, runDist: nm2(runDist), dt: dtMin, from: fromName, to: toName,
+      dist: nm2(dist), d: fmt2(dist), rd: fmt2(runDist), mins: fmtMin(mins), time: fmtHm(tRef),
+    });
   }
 
   // Leader on the transferred course line, near its outer end (course
@@ -478,67 +483,65 @@
     const midPts = midPlots.map(p => PM.p2xy(p.brg, p.rng));
     const plotTxt = p => `${fmtHm(p.t)}, ${fmtBrg(p.brg)}°/${nm(p.rng)}`;
 
-    let step5 = `<b>5.</b> Plot the <b>last</b> bearing/range → mark <b>Y</b>: ${fmtHm(plot2.t)} — ${fmtBrg(plot2.brg)}° / ${nm(plot2.rng)}.`;
+    let step5 = t('s5', { time: fmtHm(plot2.t), brg: fmtBrg(plot2.brg), rng: nm(plot2.rng) });
     if (midPlots.length) {
-      step5 += ` Plot the middle one${midPlots.length > 1 ? 's' : ''} too (${midPlots.map(plotTxt).join('; ')}): ` +
-        (tcpaNA ? `it lands on X as well.` : `it should fall on the line X→Y. If it doesn't, the target is manoeuvring and the report isn't valid.`);
+      step5 += ' ' + t('s5.mid' + (midPlots.length > 1 ? 'N' : '1') + (tcpaNA ? '.onX' : '.line'), { list: midPlots.map(plotTxt).join('; ') });
     }
-    if (tcpaNA) step5 += ` <b>Y lands exactly on X.</b>`;
+    if (tcpaNA) step5 += ' ' + t('s5.YonX');
 
     let step6;
-    if (tcpaNA) {
-      step6 = `<b>6.</b> Y lies on X: there is <b>no relative approach line</b>. The echo isn't moving relative to you.`;
-    } else if (cpaPassed) {
-      step6 = `<b>6.</b> Connect <b>X→Y</b> and extend it past Y, and <b>back past X</b> as well. The range is opening, so CPA may already lie between X and Y, or behind X. This is the <b>relative approach line</b>.`;
-    } else {
-      step6 = `<b>6.</b> Connect <b>X→Y</b> and extend it well past Y, ${cpaZero ? 'on through' : 'beyond'} the centre. The echo moves from X towards Y, so CPA lies ahead of Y. This is the <b>relative approach line</b>.`;
-    }
+    if (tcpaNA) step6 = t('s6.noLine');
+    else if (cpaPassed) step6 = t('s6.opening');
+    else step6 = t(cpaZero ? 's6.closingThrough' : 's6.closing');
 
     let step7;
     if (tcpaNA) {
-      step7 = `<b>7.</b> Steady bearing <i>and</i> steady range: the echo doesn't move on the relative plot (it's in company with you). The CPA is simply the current range: <b>CPA = ${nm(CPA)}</b>.`;
+      step7 = t('s7.company', { cpa: nm(CPA) });
     } else if (cpaZero) {
-      step7 = `<b>7.</b> The approach line runs straight through the centre (${steadyBrg ? `steady bearing ${fmtBrg(plot2.brg)}°` : 'bearing almost steady'}, range ${closing ? 'closing' : 'opening'}), so there is no perpendicular to drop: <b>CPA = 0.0 NM</b>${closing ? ', collision course' : ''}.`;
+      step7 = t('s7.zero', {
+        detail: t('s7.zeroDetail.' + (steadyBrg ? 'steady' : 'almost') + '.' + (closing ? 'closing' : 'opening'), { brg: fmtBrg(plot2.brg) }),
+        collision: closing ? t('s7.collision') : '',
+      });
     } else {
-      step7 = `<b>7.</b> Drop a perpendicular from the centre to that line → <b>CPA = ${nm(CPA)}</b> (above the leader).` +
-        (cpaPassed ? ` <b>Note:</b> the foot of the perpendicular lies at or before <b>Y</b> (between X and Y, or behind X). The closest point is already <u>past</u> and the echo is opening.` : '');
+      step7 = t('s7', { cpa: nm(CPA) }) + (cpaPassed ? ' ' + t('s7.passed') : '');
     }
 
     let step8;
     if (tcpaNA) {
-      step8 = `<b>8.</b> There's no closing speed, so <b>TCPA does not apply</b> — the range stays constant.`;
+      step8 = t('s8.na');
     } else {
       const toFoot = TCPA - plot2.t;
-      step8 = `<b>8.</b> ` + stepOff('X→Y', xyDist, dtMin, 'Y', cpaZero ? 'the centre' : 'the foot of the perpendicular',
-        PM.norm(PM.sub(foot, Y)), toFoot, plot2.t) + ` → <b>TCPA = ${fmtHm(TCPA)}</b> (below the leader).` +
-        (cpaPassed ? ` That time is already behind you.` : '');
+      step8 = t('s8', {
+        stepoff: stepOff('X→Y', xyDist, dtMin, 'Y', t(cpaZero ? 'to.centre' : 'to.foot'), PM.norm(PM.sub(foot, Y)), toFoot, plot2.t),
+        tcpa: fmtHm(TCPA),
+      }) + (cpaPassed ? ' ' + t('s8.passed') : '');
     }
 
-    let step9 = `<b>9.</b> Connect <b>Z→Y</b>: ${nm2(zyDist)} in ${dtMin} min → ${speedSum(zyDist, dtMin, SPD)} <b>SPD ${fmt1(SPD)} kn</b>. Then transfer that direction to the centre, parallel, and read the <b>course</b> off the rose: <b>CRS ${fmt0(CRS)}°</b>.`;
-    if (tcpaNA) step9 += ` That is <b>exactly own course and speed</b>: the target is in company.`;
+    let step9 = t('s9', { dist: nm2(zyDist), dt: dtMin, sum: speedSum(zyDist, dtMin, SPD), spd: fmt1(SPD), crs: fmt0(CRS) });
+    if (tcpaNA) step9 += ' ' + t('s9.company');
     const steps = [
       {
-        caption: `<b>1.</b> Draw own <b>heading</b> from the centre — a ray in the course direction only, not a line through the centre (<b>${fmt0(own.crs)}°</b>, <b>${own.spd} kn</b>). Course above, speed below.`,
+        caption: t('s1', { crs: fmt0(own.crs), spd: own.spd }),
         draw(api) {
           api.rayFrom(O, PM.p2xy(own.crs, 1), api.range * 0.92, api.colors.ownHeading, 1.6, [6, 4], 'single');
           courseLeader(api, PM.p2xy(own.crs, 1), fmt0(own.crs) + '°', own.spd + ' kn', api.colors.ownHeading);
         }
       },
       {
-        caption: `<b>2.</b> Plot the <b>first</b> bearing/range → mark <b>X</b>: ${fmtHm(plot1.t)} — ${fmtBrg(plot1.brg)}° / ${nm(plot1.rng)} (always note the time).`,
+        caption: t('s2', { time: fmtHm(plot1.t), brg: fmtBrg(plot1.brg), rng: nm(plot1.rng) }),
         draw(api) {
           api.line(O, X, api.colors.grid, 1, [2, 3]);
           api.fix(X, 'X', sub, fmtHm(plot1.t), api.colors.approach);
         }
       },
       {
-        caption: `<b>3.</b> From <b>X</b>, draw own ship's <u>opposite</u> course (${fmt0(own.crs + 180)}°) — just the line, longer than needed. The distance isn't measured off yet, so Z's place isn't known.`,
+        caption: t('s3', { crs: fmt0(own.crs + 180) }),
         draw(api) {
           api.rayFrom(X, PM.p2xy(own.crs + 180, 1), Math.max(ownDist * 1.6, 0.5), api.colors.own, 1.6, null, 'single');
         }
       },
       {
-        caption: `<b>4.</b> Convert own speed to a <u>distance</u> over the same Δt as X→Y: ${own.spd} kn × ${dtMin}/60 h = <b>${nm(ownDist)}</b>. Measure that off along the line with dividers → mark <b>Z</b>.`,
+        caption: t('s4', { spd: own.spd, dt: dtMin, dist: nm(ownDist) }),
         draw(api) {
           api.fix(Z, 'Z', sub, null, api.colors.own);
         }
@@ -641,8 +644,8 @@
           .find(sl => PM.norm(PM.sub(sl.tangentPoint, best.tangentPoint)) > 1e-6) || null;
       } else {
         noSolution = PM.norm(pivotPos) <= opts.desiredCPA
-          ? 'P already lies inside the desired-CPA circle.'
-          : `No ${opts.side === 'stbd' ? 'starboard ' : opts.side === 'port' ? 'port ' : ''}course at this speed gives that CPA${opts.cross ? ' passing ' + opts.cross + ' of the target' : ''}.`;
+          ? t('m.noSol.inside')
+          : t('m.noSol.course' + (opts.cross ? 'Cross' : '') + '.' + (opts.side === 'stbd' ? 'stbd' : opts.side === 'port' ? 'port' : 'any'));
       }
     } else if (opts.kind === 'solveSpeed') {
       circleR = opts.desiredCPA;
@@ -657,7 +660,7 @@
         tangentPoint = best.tangentPoint;
         alt = sols.find(sl => PM.norm(PM.sub(sl.tangentPoint, best.tangentPoint)) > 1e-6) || null;
       } else {
-        noSolution = 'No speed on this course gives that CPA.';
+        noSolution = t('m.noSol.speed');
       }
     }
 
@@ -667,14 +670,14 @@
     const dtMin = report.dtMin;
     const afterY = pivotT - report.t2;
     const pAtY = report.tcpaNA || Math.abs(afterY) < 1e-6;
-    let pCap = `<b>P</b> — Existing <b>Z</b>, <b>X</b>, <b>Y</b> (Z–X = own run over Δt). ` +
+    let pCap = t('m.p.base') + ' ' +
       (opts.turn
-        ? `The manoeuvre runs ${fmtHm(opts.turn[0])}–${fmtHm(opts.turn[1])}, so its average instant is <b>${fmtHm(pivotT)}</b>. `
-        : `The manoeuvre takes effect at <b>${fmtHm(pivotT)}</b>. `);
-    if (report.tcpaNA) pCap += `The target hasn't moved on the plot, so <b>P = X = Y</b>.`;
-    else if (pAtY) pCap += `That is the time of the last plot, so <b>P = Y</b>: there is nothing to extend.`;
-    else pCap += `That is ${fmtNum(afterY)} min after Y, ${fraction(afterY, dtMin)} of X→Y's ${dtMin} min: extend X→Y <b>${nm2(PM.norm(PM.sub(pivotPos, report.Y)))}</b> past Y → mark <b>P</b>.`;
-    if (circleR != null) pCap += ` Draw the desired-CPA circle, radius <b>${nm(circleR)}</b>, round own ship.`;
+        ? t('m.p.turn', { a: fmtHm(opts.turn[0]), b: fmtHm(opts.turn[1]), p: fmtHm(pivotT) })
+        : t('m.p.instant', { p: fmtHm(pivotT) }));
+    if (report.tcpaNA) pCap += ' ' + t('m.p.na');
+    else if (pAtY) pCap += ' ' + t('m.p.atY');
+    else pCap += ' ' + t('m.p.extend', { min: fmtNum(afterY), frac: fraction(afterY, dtMin), dt: dtMin, dist: nm2(PM.norm(PM.sub(pivotPos, report.Y))) });
+    if (circleR != null) pCap += ' ' + t('m.p.circle', { r: nm(circleR) });
 
     steps.push({
       caption: pCap,
@@ -685,7 +688,7 @@
     });
 
     if (finalCourse == null) {
-      steps.push({ caption: `<b>No solution</b> — ${noSolution || 'the requested CPA can\'t be reached from P.'}`, draw() {} });
+      steps.push({ caption: t('m.noSol', { why: noSolution || t('m.noSol.default') }), draw() {} });
       return { steps, points, result: { course: undefined, speed: undefined, CPA: undefined, TCPA: undefined, noSolution } };
     }
 
@@ -703,21 +706,20 @@
     function tangentCaption() {
       const T = tangentPoint || lr.foot;
       const tB = PM.bearingOf(T);
-      const sideWord = (sd) => sd === 'stbd' ? 'starboard' : 'port';
       let why;
-      if (opts.kind === 'solveSpeed') why = slower ? 'Slowing down' : 'Speeding up';
-      else if (opts.cross) why = `Crossing the target's <b>${opts.cross === 'astern' ? 'stern' : 'bow'}</b>, a ${sideWord(best.side)} turn,`;
-      else if (opts.side && opts.side !== 'auto') why = `A ${sideWord(best.side)} turn`;
-      else why = `The smallest turn, to ${sideWord(best.side)},`;
-      let cap = `<b>Tangent</b> — from <b>P</b> there are two tangents to the ${nm(circleR)} circle. ${why} needs the one passing <b>${compass8(tB)}</b> of own ship (<b>T</b> at about ${fmt0(tB)}°). Its direction is the new relative motion you need.`;
+      if (opts.kind === 'solveSpeed') why = t(slower ? 'm.why.slower' : 'm.why.faster');
+      else if (opts.cross) why = t('m.why.cross' + (opts.cross === 'astern' ? 'Stern' : 'Bow'), { side: sideWord(best.side) });
+      else if (opts.side && opts.side !== 'auto') why = t('m.why.turn', { side: sideWord(best.side) });
+      else why = t('m.why.smallest', { side: sideWord(best.side) });
+      let cap = t('m.tan', { r: nm(circleR), why, dir: compass8(tB), brg: fmt0(tB) });
       const altT = alt ? alt.tangentPoint : null;
       if (altT) {
         const aB = fmt0(PM.bearingOf(altT));
-        if (opts.kind === 'solveSpeed') cap += ` The other one (T ≈ ${aB}°) would need about ${fmt1(alt.speed)} kn.`;
-        else if (opts.cross && alt.passes !== opts.cross) cap += ` The other one (T ≈ ${aB}°) has own ship crossing ${alt.passes === 'astern' ? 'astern' : 'ahead'} of the target, with a ${sideWord(alt.side)} turn to ${fmt0(alt.course)}°.`;
-        else cap += ` The other one (T ≈ ${aB}°) would need a ${sideWord(alt.side)} turn to ${fmt0(alt.course)}°.`;
+        if (opts.kind === 'solveSpeed') cap += ' ' + t('m.alt.speed', { brg: aB, spd: fmt1(alt.speed) });
+        else if (opts.cross && alt.passes !== opts.cross) cap += ' ' + t('m.alt.cross', { brg: aB, passes: t(alt.passes === 'astern' ? 'passes.astern' : 'passes.ahead'), side: sideWord(alt.side), crs: fmt0(alt.course) });
+        else cap += ' ' + t('m.alt.turn', { brg: aB, side: sideWord(alt.side), crs: fmt0(alt.course) });
       } else {
-        cap += ` The other one can't be reached ${opts.kind === 'solveSpeed' ? 'by a speed change alone' : 'at this speed'}.`;
+        cap += ' ' + t(opts.kind === 'solveSpeed' ? 'm.alt.none.speed' : 'm.alt.none.course');
       }
       return cap;
     }
@@ -733,9 +735,8 @@
       });
       steps.push({
         caption: opts.kind === 'solveCourse'
-          ? `<b>X′</b> — draw that tangent direction through <b>Y</b> as a construction line. Set dividers to <b>Z–X</b> (own speed unchanged) and swing from Z until they cut it. The arc can cut the line twice: take the cut <b>before Y</b>, so that X′→Y runs the same way as P→T → <b>X′</b>. Z→X′ swings ${best.side === 'stbd' ? 'clockwise' : 'anticlockwise'} from Z→X: a <b>${best.side === 'stbd' ? 'starboard' : 'port'}</b> turn.`
-          : `<b>X′</b> — draw that tangent direction through <b>Y</b> as a construction line. Find where <b>Z–X</b>${slower ? '' : ', extended past X,'} (own course unchanged) crosses it → <b>X′</b>. ` +
-            (slower ? `It lies between Z and X: a speed <b>reduction</b>.` : `It lies beyond X: a speed <b>increase</b>.`),
+          ? t('m.xp.course', { turn: t(best.side === 'stbd' ? 'swing.cw' : 'swing.ccw'), side: sideWord(best.side) })
+          : t(slower ? 'm.xp.speed.slower' : 'm.xp.speed.faster'),
         draw(api) {
           api.rayThrough(report.Y, R2perMin, api.colors.newLine, 1, [2, 3]);
           if (opts.kind === 'solveCourse') api.arc(report.Z, report.X, Xp, api.colors.newLine);
@@ -746,8 +747,8 @@
       });
       steps.push({
         caption: opts.kind === 'solveCourse'
-          ? `<b>New course</b> — <b>Z→X′</b> isn't centred on own ship: transfer it to the centre, parallel, and read the <b>new course ${fmt0(finalCourse)}°</b> off the rose.`
-          : `<b>New speed</b> — measure <b>Z–X′</b> with dividers: ${nm2(finalSpeed * dtH)} in ${dtMin} min → ${speedSum(finalSpeed * dtH, dtMin, finalSpeed)} <b>new speed ${fmt1(finalSpeed)} kn</b>.`,
+          ? t('m.nc.solve', { crs: fmt0(finalCourse) })
+          : t('m.ns.solve', { dist: nm2(finalSpeed * dtH), dt: dtMin, sum: speedSum(finalSpeed * dtH, dtMin, finalSpeed), spd: fmt1(finalSpeed) }),
         draw(api) {
           if (opts.kind === 'solveCourse') {
             const d = PM.sub(Xp, report.Z);
@@ -759,7 +760,7 @@
     } else {
       if (courseChanged) {
         steps.push({
-          caption: `<b>New course</b> — read <b>${fmt0(finalCourse)}°</b> off the rose at the centre, then transfer that line, parallel, out to <b>Z</b>. Don't try to measure an angle at Z itself.`,
+          caption: t('m.nc.read', { crs: fmt0(finalCourse) }),
           draw(api) {
             const d = PM.p2xy(finalCourse, 1);
             api.rayFrom(O, d, api.range * 0.92, api.colors.newLine, 1, [2, 3], 'single');
@@ -769,11 +770,10 @@
       }
       steps.push({
         caption: courseChanged && !speedChanged
-          ? `<b>X′</b> — set dividers to <b>Z–X</b> (own speed unchanged) and swing from Z until they touch that line → <b>X′</b>.`
+          ? t('m.x.course')
           : courseChanged
-            ? `<b>X′</b> — new speed ${fmt1(finalSpeed)} kn over ${report.dtMin} min = ${nm(finalSpeed * dtH)}: measure that off from Z along the new course line → <b>X′</b>.`
-            : `<b>X′</b> — ${fmt1(finalSpeed)} kn over ${dtMin} min = <b>${nm2(finalSpeed * dtH)}</b>: measure that from Z along Z→X → <b>X′</b>. ` +
-              (slower ? `It lies between Z and X because the ship is slower.` : `It lies beyond X because the ship is faster.`),
+            ? t('m.x.both', { spd: fmt1(finalSpeed), dt: dtMin, dist: nm(finalSpeed * dtH) })
+            : t('m.x.speed' + (slower ? '.slower' : '.faster'), { spd: fmt1(finalSpeed), dt: dtMin, dist: nm2(finalSpeed * dtH) }),
         draw(api) {
           if (courseChanged) {
             if (!speedChanged) api.arc(report.Z, report.X, Xp, api.colors.newLine);
@@ -786,10 +786,10 @@
 
     steps.push({
       caption: solving
-        ? `<b>New approach line</b> — the tangent <b>P→T</b> is the new approach line. X′→Y should run parallel to it (a check on X′). Extend it past T.`
+        ? t('m.al.solving')
         : pAtY
-          ? `<b>New approach line</b> — ${report.tcpaNA ? 'after the manoeuvre the echo starts to move on the plot, and <b>X′→Y</b> is its new relative motion. S' : 's'}ince <b>P = Y</b>, the new approach line is <b>X′→Y</b> itself, extended past Y.`
-          : `<b>New approach line</b> — <b>X′→Y</b> fixes the direction (dotted). Carry that direction through <b>P</b> and extend: this is the new relative approach line from ${fmtHm(pivotT)} on.`,
+          ? t(report.tcpaNA ? 'm.al.pAtY.na' : 'm.al.pAtY')
+          : t('m.al.normal', { time: fmtHm(pivotT) }),
       draw(api) {
         api.line(Xp, report.Y, api.colors.newLine, 1.2, [2, 3]);
         api.rayThrough(pivotPos, R2perMin, api.colors.newLine, 2.2, [9, 5], 'single');
@@ -798,13 +798,12 @@
 
     steps.push({
       caption: lr.tcpaNA
-        ? `<b>New CPA′</b> — no relative motion after the manoeuvre: the range stays <b>${nm(lr.CPA)}</b>, TCPA′ does not apply.`
+        ? t('m.cpa.na', { cpa: nm(lr.CPA) })
         : lr.cpaPassed
-          ? `<b>New CPA′/TCPA′</b> — drop a perpendicular from own ship to the new line: <b>CPA′ = ${nm(lr.CPA)}</b>, <b>TCPA′ = ${fmtHm(lr.TCPA)}</b>. <b>Note:</b> the foot lies before P — after the manoeuvre the echo only opens; the range is smallest at P itself (${nm(PM.norm(pivotPos))}).`
-          : (solving
-            ? `<b>New CPA′/TCPA′</b> — CPA′ is the radius to T: <b>${nm(lr.CPA)}</b>, as chosen. For TCPA′, ` + lcFirst(stepOff('X′→Y', newRun, dtMin, 'P', '<b>T</b>', footDist, lr.TCPA - pivotT, pivotT))
-            : `<b>New CPA′/TCPA′</b> — drop a perpendicular from own ship to the new line: <b>CPA′ = ${nm(lr.CPA)}</b>. For TCPA′, ` + lcFirst(stepOff('X′→Y', newRun, dtMin, 'P', 'the foot', footDist, lr.TCPA - pivotT, pivotT))) +
-            ` → <b>TCPA′ = ${fmtHm(lr.TCPA)}</b>. CPA′ above the leader, TCPA′ below.`,
+          ? t('m.cpa.passed', { cpa: nm(lr.CPA), tcpa: fmtHm(lr.TCPA), rng: nm(PM.norm(pivotPos)) })
+          : solving
+            ? t('m.cpa.solving', { cpa: nm(lr.CPA), tcpa: fmtHm(lr.TCPA), stepoff: stepOff('X′→Y', newRun, dtMin, 'P', '<b>T</b>', footDist, lr.TCPA - pivotT, pivotT, true) })
+            : t('m.cpa', { cpa: nm(lr.CPA), tcpa: fmtHm(lr.TCPA), stepoff: stepOff('X′→Y', newRun, dtMin, 'P', t('to.footShort'), footDist, lr.TCPA - pivotT, pivotT, true) }),
       draw(api) {
         api.line(O, lr.foot, api.colors.newCpa, 2);
         api.fix(lr.foot, 'CPA′ ' + nm(lr.CPA), null, lr.tcpaNA ? null : fmtHm(lr.TCPA), api.colors.newCpa, { horizLen: 22 });
@@ -812,7 +811,7 @@
     });
 
     steps.push({
-      caption: `<b>Result</b> — own course <b>${fmt0(finalCourse)}°</b>, speed <b>${fmt1(finalSpeed)} kn</b> → <b>CPA′ ${nm(lr.CPA)}</b>, <b>TCPA′ ${fmtHm(lr.TCPA)}</b>.`,
+      caption: t('m.result', { crs: fmt0(finalCourse), spd: fmt1(finalSpeed), cpa: nm(lr.CPA), tcpa: fmtHm(lr.TCPA) }),
       draw() {}
     });
 
@@ -823,5 +822,5 @@
   }
 
   global.PlotBoard = PlotBoard;
-  global.PlotSteps = { buildFullReportSteps, buildManeuverSteps, existingFrame, pickRange, fmtHm, nm, nm2, stepOff };
+  global.PlotSteps = { buildFullReportSteps, buildManeuverSteps, existingFrame, pickRange, fmtHm, nm, nm2, stepOff, fmt0, fmt1, fmt2, speedSum, fmtBrg, fraction };
 })(typeof window !== 'undefined' ? window : globalThis);

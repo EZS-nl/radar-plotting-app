@@ -53,6 +53,13 @@ header.app-header img.logo {
 header.app-header .titles { line-height: 1.15; min-width: 0; }
 header.app-header h1 { font-size: 15px; margin: 0; font-weight: 700; letter-spacing: .2px; }
 header.app-header p { font-size: 11px; margin: 0; opacity: .85; }
+header.app-header .lang-select {
+  margin-left: auto; flex-shrink: 0;
+  background: rgba(255,255,255,.15); color: #fff;
+  border: 1px solid rgba(255,255,255,.4); border-radius: 6px;
+  padding: 5px 6px; font-size: 12px; font-weight: 600;
+}
+header.app-header .lang-select option { color: #1a1f2b; }
 
 nav.tabs {
   display: flex; overflow-x: auto; gap: 2px;

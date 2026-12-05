@@ -10,9 +10,11 @@ browser globals, in this order:
 
 | File | Global | What it does |
 |---|---|---|
+| `i18n.js` | `I18n` | Translations core: `t(key, params)`, language detection (saved choice, then `navigator.languages`, then English), `apply()` for `data-i18n` markup, `setLang()`. |
+| `lang/en.js`, `lang/nl.js`, `lang/de.js` | none | The texts, one `I18n.add(code, {...})` each. **English leads**; nl and de translate it key by key. |
 | `plotmath.js` | `PlotMath` | Pure relative-motion maths: full report, manoeuvres, the solvers, the random exercise generator. No DOM. |
-| `exercises.js` | `RNOL_EXERCISES` | The EZS worksheet exercises as data: own ship, plots, questions, the answer key and the errata notes. |
-| `board.js` | `PlotBoard`, `PlotSteps` | `PlotBoard` draws the plotting sheet on a canvas and steps through a list of steps. `PlotSteps` builds those steps, with a caption and a `draw(api)` each, for a full report (`buildFullReportSteps`) and a manoeuvre (`buildManeuverSteps`). |
+| `exercises.js` | `RNOL_EXERCISES` | The EZS worksheet exercises as data: own ship, plots, question types and the answer key numbers. Question texts and answer notes are in `lang/*.js` (`ex.<n>.<q>.text`, `.note`). |
+| `board.js` | `PlotBoard`, `PlotSteps` | `PlotBoard` draws the plotting sheet on a canvas and steps through a list of steps. `PlotSteps` builds those steps, with a caption (from `lang/*.js`) and a `draw(api)` each, for a full report (`buildFullReportSteps`) and a manoeuvre (`buildManeuverSteps`). |
 | `app.js` | none | UI controller for the four tabs (Learn, Exercises, Maneuver Lab, Random Practice). `computeQuestion` maps each exercise question type to step builders. It also has a few one-off step lists (the abeam-revert question, Ex 2c). |
 | `sw.js` | none | Offline cache (network first). |
 | `RNOL-Errata.md` | none | Places where the course's answer key doesn't fit its own worksheet data. Served with the app. |
@@ -81,7 +83,9 @@ A manoeuvre continues on the same plot:
   `side` and `passes`). Don't add strings for one exercise.
 - **Question data lives in `exercises.js`.** Facts about the question go
   there as fields, such as the turn window or which side to pass. The
-  builders read those fields.
+  builders read those fields. The wording of a question is not data: it is
+  a translation key.
+- **Language files.** `lang/sync.json` changes with the translations; `lang/en.js` is the only file where a new wording starts.
 - **Releases.** Bump `APP_VERSION` in `app.js` and `CACHE` in `sw.js` to the
   same version, in the same commit as the change. Otherwise students keep the
   old cached files.
@@ -90,6 +94,35 @@ A manoeuvre continues on the same plot:
   - `feature/` and `bugfix/` start from develop. `hotfix/` starts from main.
   - Version tags are `v<CalVer>`, for example `v2026.2.2`.
   - Never name a branch `fix/`.
+
+## Languages (English, Dutch, German)
+
+English is the leading language: the course is taught in English. The
+other languages follow it.
+
+- **No user-facing text in code.** Every string the student sees is a key in
+  `lang/en.js`, filled with `t('key', { name: value })`. The code picks the
+  key for the case and passes the numbers. Use `{name}` placeholders and keep
+  whole sentences in the dictionary. Never glue sentence fragments together
+  in code, because word order and endings differ per language. Where a case
+  changes the sentence, give each case its own key (`s6.opening`,
+  `s6.closing`).
+- **A wording change starts in `lang/en.js`.** Then run
+  `node tools/i18n-check.js`. It lists, per language, what is `missing`,
+  `extra`, has different `{placeholders}` (`args`), or is `stale` (English
+  changed after the translation was confirmed). Update `lang/nl.js` and
+  `lang/de.js` for every key listed, run `node tools/i18n-check.js --accept
+  all` and commit `lang/sync.json` with the change. A GitHub Action runs the
+  check on every push and pull request, so a change that leaves a language
+  behind fails.
+- **New key:** add it to all three files in the same commit.
+- **Switching language** rebuilds what is on screen (`rebuilders` in
+  `app.js`). A new tab or panel that builds texts or steps from data must
+  register one.
+- **Terms.** X, Y, Z, P, T, CPA, TCPA, NM and kn stay as taught in every
+  language. nl and de nautical wording is checked against the Zeilvaart
+  Lexicon (RCE, 2023) where it has the term, and by EZS where it doesn't.
+- **Not translated:** `RNOL-Errata.md` and the install manifest.
 
 ## Writing step captions
 
@@ -117,9 +150,11 @@ These rules come from a review of every caption against the worksheet
 
 ## Checking a change
 
-There are no automated tests. Before you finish:
+There are no automated tests, apart from `node tools/i18n-check.js` for the
+translations. Before you finish:
 
 - Walk every exercise question in the browser, plus the Learn tab, a Lab
   manoeuvre of each kind, and a Random practice exercise.
 - Check that the board still draws the same points.
 - Check the captions against the worksheet numbers and the answer pills.
+- Switch to nl and de on each tab, in the middle of a step, and check that the step stays and the texts change.
