@@ -24,7 +24,7 @@
     <option value="nl">Nederlands</option>
     <option value="de">Deutsch</option>
   </select>
-  <button id="install-btn" class="btn small" style="display:none;" data-i18n="btn.install">Install</button>
+  <button id="install-btn" class="btn small" data-i18n="btn.install">Install</button>
 </header>
 
 <nav class="tabs">
@@ -178,6 +178,16 @@
 </main>
 
 <footer class="app-footer" data-i18n="footer">EZS RNOL Plotting Trainer · version <span id="app-version"></span> · works offline once loaded · <a href="RNOL-Errata.md">answer-key discrepancies</a></footer>
+
+<dialog id="install-dialog" class="install-dialog" aria-labelledby="install-title">
+  <h2 id="install-title" data-i18n="inst.title">Install for offline use</h2>
+  <p id="install-status" class="install-status"></p>
+  <div id="install-body"></div>
+  <div class="install-actions">
+    <button class="btn small" id="install-now" style="display:none;" data-i18n="btn.install">Install</button>
+    <button class="btn secondary small" id="install-close" data-i18n="inst.close">Close</button>
+  </div>
+</dialog>
 
 <script src="i18n.js"></script>
 <script src="lang/en.js"></script>

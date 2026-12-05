@@ -161,3 +161,19 @@ footer.app-footer { text-align: center; font-size: 11px; color: var(--muted); pa
   header.app-header h1 { font-size: 13.5px; }
   nav.tabs { top: 50px; }
 }
+
+/* ---- install help dialog ---- */
+dialog.install-dialog {
+  max-width: 520px; width: calc(100% - 32px); max-height: 85vh; overflow: auto;
+  border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+  background: var(--paper); color: var(--ink);
+}
+dialog.install-dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog.install-dialog h2 { font-size: 16px; margin: 0 0 8px; color: var(--ezs-blue); }
+dialog.install-dialog h3 { font-size: 13.5px; margin: 12px 0 4px; }
+dialog.install-dialog ol { margin: 4px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.45; }
+dialog.install-dialog details { margin-top: 6px; font-size: 13.5px; }
+dialog.install-dialog summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.install-status { font-size: 13px; margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; background: var(--paper-grid); border: 1px solid var(--border); }
+.install-status.ok { border-color: var(--accent-green); }
+.install-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }

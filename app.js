@@ -592,22 +592,76 @@
     if (randRevealed) keepStep(randBoard, revealRandom);
   });
 
-  // ---------- PWA install prompt (optional nicety) ----------
+  // ---------- install for offline use ----------
+  // The header button installs directly where the browser offers it
+  // (Chrome, Edge, Android). Elsewhere (iPhone, iPad, Safari, Firefox) it
+  // opens a dialog with the steps for this device first, then the others.
   let deferredInstall = null;
+  const installBtn = document.getElementById('install-btn');
+  const installDlg = document.getElementById('install-dialog');
+  const installNow = document.getElementById('install-now');
+  const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+
+  // ios | android | safari (macOS) | firefox (desktop) | chromium (desktop Chrome/Edge)
+  function detectPlatform() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    if (/Firefox/.test(ua)) return 'firefox';
+    if (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua)) return 'safari';
+    return 'chromium';
+  }
+  const PLATFORMS = ['ios', 'android', 'chromium', 'safari', 'firefox'];
+
+  async function offlineReady() {
+    if (!('serviceWorker' in navigator) || !window.caches) return null;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg || !reg.active) return false;
+      return !!(await caches.match('./index.html')) || !!(await caches.match('index.html'));
+    } catch (e) { return null; }
+  }
+
+  async function renderInstall() {
+    const here = detectPlatform();
+    const order = [here].concat(PLATFORMS.filter(p => p !== here));
+    const section = (p) => `<h3>${t('inst.p.' + p)}</h3><ol>${t('inst.s.' + p)}</ol>`;
+    document.getElementById('install-body').innerHTML =
+      `<p>${t('inst.intro')}</p>` + section(here) +
+      `<details><summary>${t('inst.others')}</summary>${order.slice(1).map(section).join('')}</details>`;
+    installNow.style.display = deferredInstall ? '' : 'none';
+    const st = document.getElementById('install-status');
+    if (isStandalone()) { st.textContent = t('inst.status.installed'); st.className = 'install-status ok'; return; }
+    const ready = await offlineReady();
+    st.className = 'install-status' + (ready ? ' ok' : '');
+    st.textContent = ready === null ? t('inst.status.unknown') : t(ready ? 'inst.status.ready' : 'inst.status.notReady');
+  }
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstall = e;
-    const btn = document.getElementById('install-btn');
-    if (btn) btn.style.display = 'inline-block';
   });
-  const installBtn = document.getElementById('install-btn');
-  if (installBtn) installBtn.addEventListener('click', async () => {
-    if (!deferredInstall) return;
+  window.addEventListener('appinstalled', () => { deferredInstall = null; if (installBtn) installBtn.style.display = 'none'; if (installDlg && installDlg.open) closeDlg(); });
+  const closeDlg = () => { if (installDlg.close) installDlg.close(); else installDlg.removeAttribute('open'); };
+  async function promptInstall() {
+    if (!deferredInstall) return false;
     deferredInstall.prompt();
     await deferredInstall.userChoice;
     deferredInstall = null;
-    installBtn.style.display = 'none';
-  });
+    return true;
+  }
+  if (installBtn) {
+    if (isStandalone()) installBtn.style.display = 'none';
+    installBtn.addEventListener('click', async () => {
+      if (await promptInstall()) return;
+      await renderInstall();
+      if (installDlg.showModal) installDlg.showModal(); else installDlg.setAttribute('open', '');
+    });
+  }
+  if (installNow) installNow.addEventListener('click', async () => { await promptInstall(); closeDlg(); });
+  const installClose = document.getElementById('install-close');
+  if (installClose) installClose.addEventListener('click', closeDlg);
+  rebuilders.push(() => { if (installDlg && installDlg.open) renderInstall(); });
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

@@ -229,6 +229,26 @@ I18n.add('en', {
   'fp.compare': `<b>Compare</b> — before, {target} was on {oc}° at {os} kn. Now it is on {nc}° at {ns} kn. <b>{target} {course} and {speed}.</b>`,
   'fp.from': `<b>From ({id})</b> — the plot of ({id}) is still on the board: X, Y, Z and the new approach line of {target}.`,
 
+  /* ---- install for offline use ---- */
+  'inst.title': `Install for offline use`,
+  'inst.close': `Close`,
+  'inst.intro': `Install the app on your device to use it without internet, for example on board or in an exam room. Open it once while online first.`,
+  'inst.others': `Other devices`,
+  'inst.status.installed': `The app is installed on this device.`,
+  'inst.status.ready': `Ready for offline use: the app is saved on this device.`,
+  'inst.status.notReady': `Not saved for offline use yet. Keep this page open for a moment while online, then check again.`,
+  'inst.status.unknown': `This browser can't tell whether the app is saved for offline use.`,
+  'inst.p.ios': `iPhone and iPad (Safari)`,
+  'inst.p.android': `Android (Chrome, Samsung Internet, Firefox)`,
+  'inst.p.chromium': `Windows, macOS and Linux (Chrome, Edge)`,
+  'inst.p.safari': `Mac (Safari 17 or later)`,
+  'inst.p.firefox': `Firefox on a computer`,
+  'inst.s.ios': `<li>Open this page in <b>Safari</b>. From iOS 16.4 other browsers work too, through their share menu.</li><li>Tap the <b>Share</b> button (a square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the app from the icon on your home screen.</li>`,
+  'inst.s.android': `<li>Tap <b>Install</b> at the top of this page, or open the browser menu (⋮).</li><li>Choose <b>Install app</b>, <b>Add to Home screen</b> or <b>Install</b>.</li><li>Confirm, then open the app from your home screen.</li>`,
+  'inst.s.chromium': `<li>Click <b>Install</b> at the top of this page, or the install icon in the address bar.</li><li>Confirm with <b>Install</b>.</li><li>Open the app from the Start menu, Launchpad or desktop.</li>`,
+  'inst.s.safari': `<li>Choose <b>File</b>, then <b>Add to Dock</b>.</li><li>Confirm with <b>Add</b>.</li><li>Open the app from the Dock.</li>`,
+  'inst.s.firefox': `<li>Firefox on a computer can't install apps.</li><li>Open this page once while online: Firefox keeps the app, so it also works offline in the browser.</li><li>For an app icon, use Chrome, Edge or Safari.</li>`,
+
   /* ---- worksheet questions and answer notes (text: ex.<exercise>.<question>.text) ---- */
   'ex.1.a.text': `Full report at 06:24 hrs`,
   'ex.1.b.text': `The desired CPA is 2 NM. It will take us 6 minutes to calculate and change course. What is the desired new course at time P?`,

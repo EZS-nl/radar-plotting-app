@@ -229,6 +229,26 @@ I18n.add('de', {
   'fp.compare': `<b>Vergleich</b> — vorher lief {target} {oc}° mit {os} kn. Jetzt läuft es {nc}° mit {ns} kn. <b>{target} {course} und {speed}.</b>`,
   'fp.from': `<b>Von ({id})</b> — der Plot von ({id}) liegt noch auf dem Blatt: X, Y, Z und die neue Annäherungslinie von {target}.`,
 
+  /* ---- install for offline use ---- */
+  'inst.title': `Für die Offline-Nutzung installieren`,
+  'inst.close': `Schließen`,
+  'inst.intro': `Installiere die App auf deinem Gerät, um sie ohne Internet zu nutzen, zum Beispiel an Bord oder im Prüfungsraum. Öffne sie vorher einmal mit Internetverbindung.`,
+  'inst.others': `Andere Geräte`,
+  'inst.status.installed': `Die App ist auf diesem Gerät installiert.`,
+  'inst.status.ready': `Bereit für die Offline-Nutzung: die App ist auf diesem Gerät gespeichert.`,
+  'inst.status.notReady': `Noch nicht für die Offline-Nutzung gespeichert. Lass diese Seite einen Moment mit Internetverbindung geöffnet und prüfe dann erneut.`,
+  'inst.status.unknown': `Dieser Browser kann nicht feststellen, ob die App für die Offline-Nutzung gespeichert ist.`,
+  'inst.p.ios': `iPhone und iPad (Safari)`,
+  'inst.p.android': `Android (Chrome, Samsung Internet, Firefox)`,
+  'inst.p.chromium': `Windows, macOS und Linux (Chrome, Edge)`,
+  'inst.p.safari': `Mac (Safari 17 oder neuer)`,
+  'inst.p.firefox': `Firefox auf einem Computer`,
+  'inst.s.ios': `<li>Öffne diese Seite in <b>Safari</b>. Ab iOS 16.4 funktionieren auch andere Browser, über ihr Teilen-Menü.</li><li>Tippe auf <b>Teilen</b> (ein Quadrat mit einem Pfeil).</li><li>Wähle <b>Zum Home-Bildschirm</b> und dann <b>Hinzufügen</b>.</li><li>Öffne die App über das Symbol auf deinem Home-Bildschirm.</li>`,
+  'inst.s.android': `<li>Tippe oben auf dieser Seite auf <b>Installieren</b> oder öffne das Browsermenü (⋮).</li><li>Wähle <b>App installieren</b>, <b>Zum Startbildschirm hinzufügen</b> oder <b>Installieren</b>.</li><li>Bestätige und öffne die App über deinen Startbildschirm.</li>`,
+  'inst.s.chromium': `<li>Klicke oben auf dieser Seite auf <b>Installieren</b> oder auf das Installationssymbol in der Adressleiste.</li><li>Bestätige mit <b>Installieren</b>.</li><li>Öffne die App über das Startmenü, das Launchpad oder den Desktop.</li>`,
+  'inst.s.safari': `<li>Wähle <b>Ablage</b> und dann <b>Zum Dock hinzufügen</b>.</li><li>Bestätige mit <b>Hinzufügen</b>.</li><li>Öffne die App über das Dock.</li>`,
+  'inst.s.firefox': `<li>Firefox auf einem Computer kann keine Apps installieren.</li><li>Öffne diese Seite einmal mit Internetverbindung: Firefox behält die App, sie funktioniert also auch offline im Browser.</li><li>Für ein App-Symbol nutze Chrome, Edge oder Safari.</li>`,
+
   /* ---- worksheet questions and answer notes ---- */
   'ex.1.a.text': `Vollständiger Bericht um 06:24 Uhr`,
   'ex.1.b.text': `Der gewünschte CPA beträgt 2 NM. Wir brauchen 6 Minuten, um zu rechnen und den Kurs zu ändern. Wie lautet der gewünschte neue Kurs zum Zeitpunkt P?`,

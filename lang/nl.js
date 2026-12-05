@@ -231,6 +231,26 @@ I18n.add('nl', {
   'fp.compare': `<b>Vergelijk</b> — eerst voer {target} {oc}° met {os} kn. Nu vaart het {nc}° met {ns} kn. <b>{target} {course} en {speed}.</b>`,
   'fp.from': `<b>Vanuit ({id})</b> — de plot van ({id}) staat nog op het bord: X, Y, Z en de nieuwe naderingslijn van {target}.`,
 
+  /* ---- install for offline use ---- */
+  'inst.title': `Installeren voor offline gebruik`,
+  'inst.close': `Sluiten`,
+  'inst.intro': `Installeer de app op je apparaat om hem zonder internet te gebruiken, bijvoorbeeld aan boord of in een examenlokaal. Open hem eerst één keer met internet.`,
+  'inst.others': `Andere apparaten`,
+  'inst.status.installed': `De app is op dit apparaat geïnstalleerd.`,
+  'inst.status.ready': `Klaar voor offline gebruik: de app is op dit apparaat opgeslagen.`,
+  'inst.status.notReady': `Nog niet opgeslagen voor offline gebruik. Houd deze pagina even open met internet en controleer het dan opnieuw.`,
+  'inst.status.unknown': `Deze browser kan niet zien of de app voor offline gebruik is opgeslagen.`,
+  'inst.p.ios': `iPhone en iPad (Safari)`,
+  'inst.p.android': `Android (Chrome, Samsung Internet, Firefox)`,
+  'inst.p.chromium': `Windows, macOS en Linux (Chrome, Edge)`,
+  'inst.p.safari': `Mac (Safari 17 of nieuwer)`,
+  'inst.p.firefox': `Firefox op een computer`,
+  'inst.s.ios': `<li>Open deze pagina in <b>Safari</b>. Vanaf iOS 16.4 werken andere browsers ook, via hun deelmenu.</li><li>Tik op de knop <b>Deel</b> (een vierkant met een pijl).</li><li>Kies <b>Zet op beginscherm</b> en daarna <b>Voeg toe</b>.</li><li>Open de app via het icoon op je beginscherm.</li>`,
+  'inst.s.android': `<li>Tik bovenaan deze pagina op <b>Installeren</b>, of open het browsermenu (⋮).</li><li>Kies <b>App installeren</b>, <b>Toevoegen aan startscherm</b> of <b>Installeren</b>.</li><li>Bevestig en open de app via je startscherm.</li>`,
+  'inst.s.chromium': `<li>Klik bovenaan deze pagina op <b>Installeren</b>, of op het installatie-icoon in de adresbalk.</li><li>Bevestig met <b>Installeren</b>.</li><li>Open de app via het Startmenu, Launchpad of bureaublad.</li>`,
+  'inst.s.safari': `<li>Kies <b>Archief</b> en daarna <b>Voeg toe aan Dock</b>.</li><li>Bevestig met <b>Voeg toe</b>.</li><li>Open de app via het Dock.</li>`,
+  'inst.s.firefox': `<li>Firefox op een computer kan geen apps installeren.</li><li>Open deze pagina één keer met internet: Firefox bewaart de app, dus hij werkt ook offline in de browser.</li><li>Gebruik Chrome, Edge of Safari als je een app-icoon wilt.</li>`,
+
   /* ---- worksheet questions and answer notes ---- */
   'ex.1.a.text': `Volledig rapport om 06:24 uur`,
   'ex.1.b.text': `De gewenste CPA is 2 NM. Het kost ons 6 minuten om te berekenen en van koers te veranderen. Wat is de gewenste nieuwe koers op tijdstip P?`,

@@ -122,6 +122,7 @@ other languages follow it.
 - **Terms.** X, Y, Z, P, T, CPA, TCPA, NM and kn stay as taught in every
   language. nl and de nautical wording is checked against the Zeilvaart
   Lexicon (RCE, 2023) where it has the term, and by EZS where it doesn't.
+- **Installing for offline use.** The header Install button installs directly when the browser fires `beforeinstallprompt`, and otherwise opens a dialog with the steps for the device (`inst.*` keys, `detectPlatform()` in `app.js`) and the offline status. A new platform means a new `inst.p.<x>` and `inst.s.<x>` key in all three languages.
 - **Not translated:** `RNOL-Errata.md` and the install manifest.
 
 ## Writing step captions
