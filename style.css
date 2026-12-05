@@ -118,7 +118,7 @@ button.btn.small { padding: 6px 10px; font-size: 12px; }
    calibrated for a light plotting sheet, same as the real paper board,
    and go unreadable (dark-on-near-black) if this follows --paper into
    dark mode. */
-canvas.board { width: 100%; max-width: 560px; aspect-ratio: 1/1; background: #fdfdfb; border-radius: 50%; touch-action: none; box-shadow: 0 0 0 1px var(--border); }
+canvas.board { width: 100%; max-width: 560px; aspect-ratio: 1/1; background: #fdfdfb; border-radius: 50%; box-shadow: 0 0 0 1px var(--border); }
 .board-controls { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .step-caption {
   background: #fff7e6; border: 1px solid #f0d8a0; color: #4a3b12;
